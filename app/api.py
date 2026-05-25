@@ -250,9 +250,19 @@ def api_cluster_add_item(cid):
     Cluster.query.filter_by(id=cid, user_id=current_user.id).first_or_404()
     data = request.get_json() or {}
     item_type = data.get("item_type", "")
-    item_id = int(data.get("item_id", 0))
+    try:
+        item_id = int(data.get("item_id", 0))
+    except (ValueError, TypeError):
+        return jsonify({"ok": False}), 400
     if item_type not in ("word", "sentence"):
         return jsonify({"ok": False}), 400
+    # Verify the item belongs to this user
+    if item_type == "word":
+        if not Word.query.filter_by(id=item_id, user_id=current_user.id).first():
+            return jsonify({"ok": False}), 403
+    else:
+        if not StandaloneSentence.query.filter_by(id=item_id, user_id=current_user.id).first():
+            return jsonify({"ok": False}), 403
     existing = ClusterItem.query.filter_by(
         cluster_id=cid, item_type=item_type, item_id=item_id
     ).first()
@@ -274,7 +284,10 @@ def api_cluster_add_item(cid):
 def api_cluster_remove_item(cid):
     Cluster.query.filter_by(id=cid, user_id=current_user.id).first_or_404()
     item_type = request.args.get("item_type", "")
-    item_id = int(request.args.get("item_id", "0"))
+    try:
+        item_id = int(request.args.get("item_id", "0"))
+    except (ValueError, TypeError):
+        return jsonify({"ok": False}), 400
     ClusterItem.query.filter_by(
         cluster_id=cid, item_type=item_type, item_id=item_id
     ).delete()
