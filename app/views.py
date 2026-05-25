@@ -554,6 +554,17 @@ function renderHome() {
           <div class="home-card-sub">Daily practice</div>
         </div>
       </div>
+
+      <div style="width:100%;max-width:580px;margin-top:36px;background:var(--card);border:1px solid var(--border-light);border-radius:16px;padding:24px 28px;box-shadow:var(--shadow-md)">
+        <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px">Mac Desktop App</div>
+        <div style="font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:12px">
+          Select any English word on your Mac and hold <b style="color:var(--accent)">Option</b> to see its definition instantly. Works in any app &mdash; browser, PDF, Word, Kindle, anything. Words are automatically saved to your Notebook.
+        </div>
+        <a href="https://github.com/Julia1230985/vocablens/releases" target="_blank"
+           style="display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:600;text-decoration:none;transition:all .2s">
+          Download for Mac
+        </a>
+      </div>
     </div>`;
   document.getElementById('app').innerHTML = html;
 }

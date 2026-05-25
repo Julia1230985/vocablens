@@ -1,9 +1,12 @@
 # VocabLens
 
-A vocabulary learning tool for English learners. Look up words, save them to your notebook, and review with spaced repetition.
+Select any English word, hold **Option** — instant definition, automatically saved.
+
+VocabLens is a vocabulary learning tool for English learners. Highlight any word on your Mac (in any app — browser, PDF, Word, Kindle, anything) and hold the Option key to see its definition in a floating popup. The word is saved to your cloud notebook for spaced repetition review.
 
 ## Features
 
+- **Option-Hold Lookup** — Select any English word on your Mac, hold Option, get the definition instantly. Works system-wide across all apps
 - **Dictionary** — Look up any English word with Chinese + English definitions, phonetics, synonyms, and example sentences
 - **Notebook** — All saved words in one place, with search, import (paste / file upload), and review tracking
 - **Zen Review** — Spaced repetition flashcards with text-to-speech, shadow reading, and air writing
