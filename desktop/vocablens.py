@@ -174,7 +174,8 @@ def _process_queue(root: tk.Tk):
 
 # ── Entry point ──────────────────────────────────────────────────────────────
 
-def main():
+def _start_daemon():
+    """Start the keyboard listener and main loop."""
     root = tk.Tk()
     root.withdraw()
 
@@ -192,11 +193,18 @@ def main():
     print("  Hold Option   → look up selected text")
     print("  Cmd+Shift+S   → screen-region OCR capture")
     print("  Ctrl+C        → quit")
-    print()
-    print("  Words are synced to your VocabLens cloud account.")
 
     root.after(80, _process_queue, root)
     root.mainloop()
+
+
+def main():
+    from login_gui import is_logged_in, show_login_dialog
+
+    if is_logged_in():
+        _start_daemon()
+    else:
+        show_login_dialog(on_success=_start_daemon)
 
 
 if __name__ == "__main__":
