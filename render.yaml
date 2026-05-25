@@ -22,5 +22,3 @@ services:
         value: wsgi.py
       - key: PYTHON_VERSION
         value: "3.11.7"
-      - key: ECDICT_URL
-        sync: false  # you'll set this manually after creating the GitHub release

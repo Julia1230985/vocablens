@@ -18,7 +18,7 @@ ECDICT_PATH = os.environ.get("ECDICT_CSV", "ecdict.csv")
 # Set this env var to your GitHub Release download URL
 ECDICT_URL = os.environ.get(
     "ECDICT_URL",
-    ""  # Will be filled after you create the release
+    "https://github.com/Julia1230985/vocablens/releases/download/v1.0/ecdict.csv"
 )
 
 
