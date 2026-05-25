@@ -174,8 +174,39 @@ def _process_queue(root: tk.Tk):
 
 # ── Entry point ──────────────────────────────────────────────────────────────
 
+def _check_accessibility():
+    """Check if Accessibility is granted. If not, open System Settings and wait."""
+    try:
+        _lib = ctypes.cdll.LoadLibrary(ctypes.util.find_library("ApplicationServices"))
+        _lib.AXIsProcessTrusted.restype = ctypes.c_bool
+        if _lib.AXIsProcessTrusted():
+            return True
+
+        # Not trusted — open the Accessibility pane
+        import subprocess
+        subprocess.Popen([
+            "open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        ])
+
+        # Wait up to 60 seconds for user to grant permission
+        print("Waiting for Accessibility permission...")
+        for _ in range(60):
+            time.sleep(1)
+            if _lib.AXIsProcessTrusted():
+                print("Permission granted.")
+                return True
+
+        print("Accessibility permission not granted. Exiting.")
+        return False
+    except Exception:
+        return True  # can't check, try anyway
+
+
 def _start_daemon():
     """Start the keyboard listener and main loop."""
+    if not _check_accessibility():
+        return
+
     root = tk.Tk()
     root.withdraw()
 
