@@ -1,0 +1,138 @@
+.vocablens-popup {
+  position: absolute;
+  z-index: 2147483647;
+  background: #FFFFFF;
+  border: 1px solid #E6E2DC;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(58,54,50,.1), 0 4px 8px rgba(58,54,50,.06);
+  padding: 16px 20px;
+  max-width: 340px;
+  min-width: 200px;
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #3A3632;
+  animation: vlFadeIn .2s ease;
+  pointer-events: auto;
+}
+
+@keyframes vlFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.vocablens-popup .vl-word {
+  font-size: 20px;
+  font-weight: 700;
+  color: #8B7E74;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vocablens-popup .vl-phonetic {
+  font-size: 13px;
+  color: #9B9590;
+  font-style: italic;
+  margin-bottom: 8px;
+}
+
+.vocablens-popup .vl-def-zh {
+  color: #3A3632;
+  margin-bottom: 4px;
+  white-space: pre-wrap;
+}
+
+.vocablens-popup .vl-def-en {
+  color: #9B9590;
+  font-size: 12px;
+  white-space: pre-wrap;
+  margin-bottom: 10px;
+}
+
+.vocablens-popup .vl-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.vocablens-popup .vl-btn {
+  background: #8FA89A;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.vocablens-popup .vl-btn:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 2px 8px rgba(143,168,154,.3);
+}
+
+.vocablens-popup .vl-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.vocablens-popup .vl-btn.vl-added {
+  background: #EFECE8;
+  color: #9B9590;
+}
+
+.vocablens-popup .vl-speak {
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  color: #9B9590;
+  padding: 4px;
+  border-radius: 6px;
+  transition: all .15s;
+}
+
+.vocablens-popup .vl-speak:hover {
+  color: #8B7E74;
+  background: rgba(139,126,116,.08);
+}
+
+.vocablens-popup .vl-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: #C4BFB8;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.vocablens-popup .vl-close:hover {
+  color: #3A3632;
+}
+
+.vocablens-popup .vl-error {
+  color: #C4807A;
+  font-size: 12px;
+}
+
+.vocablens-popup .vl-login-hint {
+  font-size: 12px;
+  color: #9B9590;
+}
+
+.vocablens-popup .vl-login-hint a {
+  color: #8B7E74;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vocablens-popup .vl-login-hint a:hover {
+  text-decoration: underline;
+}
