@@ -1,0 +1,418 @@
+import re
+import io
+import tempfile
+import os
+from datetime import date, timedelta
+from flask import Blueprint, request, jsonify, current_app
+from flask_login import login_required, current_user
+from app import db
+from app.models import (
+    Word, Sentence, StandaloneSentence, Cluster, ClusterItem,
+    PalacePosition, DictEntry,
+)
+
+api_bp = Blueprint("api", __name__)
+
+
+def _next_review_date(review_count: int) -> str:
+    intervals = current_app.config["REVIEW_INTERVALS"]
+    idx = min(review_count, len(intervals) - 1)
+    delta = intervals[idx]
+    return (date.today() + timedelta(days=delta)).isoformat()
+
+
+# ── Dictionary (shared, no auth required) ─────────────────────────────────────
+
+def _lookup(word: str) -> tuple[str, str, str]:
+    """Look up word in dict_entries table. Returns (phonetic, def_en, def_zh)."""
+    entry = DictEntry.query.filter(
+        db.func.lower(DictEntry.word) == word.lower()
+    ).first()
+    if entry:
+        return entry.phonetic or "", entry.definition_en or "", entry.definition_zh or ""
+    return "", "", ""
+
+
+@api_bp.route("/api/dictionary", methods=["POST"])
+@login_required
+def api_dictionary():
+    data = request.get_json() or {}
+    words = data.get("words", [])
+    results = []
+    for w in words:
+        w = (w or "").strip().lower()
+        if not w or not re.match(r"^[a-zA-Z]", w):
+            continue
+        phonetic, def_en, def_zh = _lookup(w)
+        exists = Word.query.filter_by(user_id=current_user.id, word=w).first() is not None
+        results.append({
+            "word": w,
+            "phonetic": phonetic,
+            "def_zh": def_zh,
+            "def_en": def_en,
+            "added": exists,
+        })
+    return jsonify(results)
+
+
+@api_bp.route("/api/extras/<word>")
+@login_required
+def api_extras(word):
+    """Fetch examples + synonyms from Free Dictionary API."""
+    try:
+        from app.freedict import fetch_extras
+        examples, synonyms = fetch_extras(word)
+    except Exception:
+        examples, synonyms = [], []
+    return jsonify({"examples": examples, "synonyms": synonyms})
+
+
+# ── Words ─────────────────────────────────────────────────────────────���───────
+
+@api_bp.route("/api/words")
+@login_required
+def api_words():
+    words = Word.query.filter_by(user_id=current_user.id).order_by(Word.created_at.desc()).all()
+    result = []
+    for w in words:
+        sents = [s.sentence for s in w.example_sentences.order_by(Sentence.added_at).all()]
+        result.append({
+            "id": w.id,
+            "word": w.word,
+            "definition_zh": w.definition_zh,
+            "definition_en": w.definition_en,
+            "phonetic": w.phonetic,
+            "created_at": w.created_at,
+            "review_count": w.review_count,
+            "next_review": w.next_review,
+            "sentences": sents,
+        })
+    return jsonify(result)
+
+
+@api_bp.route("/api/words/<int:word_id>", methods=["DELETE"])
+@login_required
+def api_delete_word(word_id):
+    word = Word.query.filter_by(id=word_id, user_id=current_user.id).first_or_404()
+    # Remove from clusters
+    ClusterItem.query.filter_by(item_type="word", item_id=word_id).delete()
+    db.session.delete(word)
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+# ── Due / Review ─────���────────────────────────────────────────────────────────
+
+@api_bp.route("/api/due")
+@login_required
+def api_due():
+    today = date.today().isoformat()
+    words = Word.query.filter(
+        Word.user_id == current_user.id,
+        Word.next_review <= today,
+    ).order_by(Word.review_count.asc(), Word.created_at.desc()).limit(100).all()
+    return jsonify([{
+        "id": w.id,
+        "word": w.word,
+        "definition_zh": w.definition_zh,
+        "definition_en": w.definition_en,
+        "phonetic": w.phonetic,
+        "review_count": w.review_count,
+        "created_at": w.created_at,
+        "next_review": w.next_review,
+    } for w in words])
+
+
+@api_bp.route("/api/review/<int:word_id>", methods=["POST"])
+@login_required
+def api_review(word_id):
+    word = Word.query.filter_by(id=word_id, user_id=current_user.id).first_or_404()
+    today = date.today().isoformat()
+    word.review_count += 1
+    word.last_reviewed = today
+    word.next_review = _next_review_date(word.review_count)
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+# ── Sentences ─────────────────���───────────────────────────────────────────────
+
+@api_bp.route("/api/sentences")
+@login_required
+def api_sentences():
+    rows = StandaloneSentence.query.filter_by(user_id=current_user.id)\
+        .order_by(StandaloneSentence.created_at.desc()).all()
+    return jsonify([{
+        "id": s.id,
+        "text": s.text,
+        "translation": s.translation,
+        "structure": s.structure,
+        "context": s.context,
+        "created_at": s.created_at,
+    } for s in rows])
+
+
+@api_bp.route("/api/sentences/<int:sid>", methods=["DELETE"])
+@login_required
+def api_sentence_delete(sid):
+    sent = StandaloneSentence.query.filter_by(id=sid, user_id=current_user.id).first_or_404()
+    ClusterItem.query.filter_by(item_type="sentence", item_id=sid).delete()
+    db.session.delete(sent)
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+# ── Clusters ────────��──────────────────────────��──────────────────────────────
+
+_DEFAULT_COLORS = [
+    "#FFD6E0", "#FFE9C9", "#FFF6C9", "#D6F4D6",
+    "#C9F0F0", "#D6E4FF", "#E5D6FF", "#FFD6F0",
+]
+
+
+@api_bp.route("/api/clusters")
+@login_required
+def api_clusters():
+    clusters = Cluster.query.filter_by(user_id=current_user.id)\
+        .order_by(Cluster.position, Cluster.id).all()
+    result = []
+    for cl in clusters:
+        items = []
+        for ci in cl.items.order_by(ClusterItem.position, ClusterItem.id).all():
+            if ci.item_type == "word":
+                w = Word.query.get(ci.item_id)
+                if w and w.user_id == current_user.id:
+                    items.append({
+                        "type": "word", "id": w.id, "word": w.word,
+                        "definition_zh": w.definition_zh, "phonetic": w.phonetic,
+                    })
+            else:
+                s = StandaloneSentence.query.get(ci.item_id)
+                if s and s.user_id == current_user.id:
+                    items.append({
+                        "type": "sentence", "id": s.id, "text": s.text,
+                        "translation": s.translation, "structure": s.structure,
+                    })
+        result.append({
+            "id": cl.id, "name": cl.name, "emoji": cl.emoji,
+            "color": cl.color, "position": cl.position, "items": items,
+        })
+    return jsonify(result)
+
+
+@api_bp.route("/api/clusters", methods=["POST"])
+@login_required
+def api_cluster_create():
+    data = request.get_json() or {}
+    max_pos = db.session.query(db.func.coalesce(db.func.max(Cluster.position), -1))\
+        .filter_by(user_id=current_user.id).scalar()
+    color = data.get("color") or _DEFAULT_COLORS[(max_pos + 1) % len(_DEFAULT_COLORS)]
+    cl = Cluster(
+        user_id=current_user.id,
+        name=(data.get("name") or "").strip() or "New Group",
+        emoji=data.get("emoji") or "",
+        color=color,
+        position=max_pos + 1,
+        created_at=date.today().isoformat(),
+    )
+    db.session.add(cl)
+    db.session.commit()
+    return jsonify({"id": cl.id})
+
+
+@api_bp.route("/api/clusters/<int:cid>", methods=["PATCH"])
+@login_required
+def api_cluster_update(cid):
+    cl = Cluster.query.filter_by(id=cid, user_id=current_user.id).first_or_404()
+    data = request.get_json() or {}
+    if "name" in data:
+        cl.name = (data["name"] or "").strip() or "New Group"
+    if "emoji" in data:
+        cl.emoji = data["emoji"] or ""
+    if "color" in data:
+        cl.color = data["color"]
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@api_bp.route("/api/clusters/<int:cid>", methods=["DELETE"])
+@login_required
+def api_cluster_delete(cid):
+    cl = Cluster.query.filter_by(id=cid, user_id=current_user.id).first_or_404()
+    db.session.delete(cl)
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@api_bp.route("/api/clusters/<int:cid>/items", methods=["POST"])
+@login_required
+def api_cluster_add_item(cid):
+    Cluster.query.filter_by(id=cid, user_id=current_user.id).first_or_404()
+    data = request.get_json() or {}
+    item_type = data.get("item_type", "")
+    item_id = int(data.get("item_id", 0))
+    if item_type not in ("word", "sentence"):
+        return jsonify({"ok": False}), 400
+    existing = ClusterItem.query.filter_by(
+        cluster_id=cid, item_type=item_type, item_id=item_id
+    ).first()
+    if existing:
+        return jsonify({"ok": False})
+    max_pos = db.session.query(db.func.coalesce(db.func.max(ClusterItem.position), -1))\
+        .filter_by(cluster_id=cid).scalar()
+    ci = ClusterItem(
+        cluster_id=cid, item_type=item_type, item_id=item_id,
+        position=max_pos + 1, added_at=date.today().isoformat(),
+    )
+    db.session.add(ci)
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@api_bp.route("/api/clusters/<int:cid>/items", methods=["DELETE"])
+@login_required
+def api_cluster_remove_item(cid):
+    Cluster.query.filter_by(id=cid, user_id=current_user.id).first_or_404()
+    item_type = request.args.get("item_type", "")
+    item_id = int(request.args.get("item_id", "0"))
+    ClusterItem.query.filter_by(
+        cluster_id=cid, item_type=item_type, item_id=item_id
+    ).delete()
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+# ── Import ────────────��──────────────────────────��────────────────────────────
+
+def _extract_words_from_text(text: str) -> list[str]:
+    tokens = re.split(r"[,\n\r\t;|]+", text)
+    words = []
+    seen = set()
+    for token in tokens:
+        for part in token.strip().split():
+            w = re.sub(r"[^a-zA-Z'-]", "", part).strip("'-").lower()
+            if w and len(w) >= 2 and re.match(r"^[a-zA-Z]", w) and w not in seen:
+                seen.add(w)
+                words.append(w)
+    return words
+
+
+@api_bp.route("/api/import/parse", methods=["POST"])
+@login_required
+def api_import_parse():
+    data = request.get_json() or {}
+    text = data.get("text", "")
+    words = _extract_words_from_text(text)
+    results = []
+    for w in words:
+        phonetic, def_en, def_zh = _lookup(w)
+        if not def_zh and not def_en:
+            continue
+        exists = Word.query.filter_by(user_id=current_user.id, word=w).first() is not None
+        results.append({
+            "word": w, "phonetic": phonetic,
+            "def_zh": def_zh, "def_en": def_en, "exists": exists,
+        })
+    return jsonify(results)
+
+
+@api_bp.route("/api/import", methods=["POST"])
+@login_required
+def api_import():
+    data = request.get_json() or {}
+    words = data.get("words", [])
+    imported = 0
+    skipped = 0
+    today = date.today().isoformat()
+    next_review = (date.today() + timedelta(days=1)).isoformat()
+
+    for w in words:
+        w = (w or "").strip().lower()
+        if not w:
+            continue
+        if Word.query.filter_by(user_id=current_user.id, word=w).first():
+            skipped += 1
+            continue
+        phonetic, def_en, def_zh = _lookup(w)
+        if not def_zh and not def_en:
+            def_zh = "(no definition)"
+        word_obj = Word(
+            user_id=current_user.id, word=w,
+            definition_zh=def_zh, definition_en=def_en, phonetic=phonetic,
+            created_at=today, next_review=next_review,
+        )
+        db.session.add(word_obj)
+        imported += 1
+
+    db.session.commit()
+    return jsonify({"imported": imported, "skipped": skipped})
+
+
+@api_bp.route("/api/import/file", methods=["POST"])
+@login_required
+def api_import_file():
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+    f = request.files["file"]
+    name = (f.filename or "").lower()
+    text = ""
+    try:
+        if name.endswith(".txt") or name.endswith(".csv"):
+            text = f.read().decode("utf-8", errors="replace")
+        elif name.endswith(".pdf"):
+            import PyPDF2
+            reader = PyPDF2.PdfReader(io.BytesIO(f.read()))
+            text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        elif name.endswith(".docx") or name.endswith(".doc"):
+            import docx
+            with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
+                f.save(tmp)
+                tmp_path = tmp.name
+            doc = docx.Document(tmp_path)
+            text = "\n".join(p.text for p in doc.paragraphs)
+            os.unlink(tmp_path)
+        else:
+            return jsonify({"error": "Unsupported file type. Use .txt, .pdf, .docx, or .csv"}), 400
+    except Exception as e:
+        return jsonify({"error": f"Failed to read file: {str(e)}"}), 400
+    words = _extract_words_from_text(text)
+    return jsonify({"words": words})
+
+
+# ── Palace ────────���───────────────────────────────────────────────────────────
+
+@api_bp.route("/api/palace")
+@login_required
+def api_palace():
+    words = Word.query.filter_by(user_id=current_user.id).order_by(Word.created_at).all()
+    result = []
+    for i, w in enumerate(words):
+        pos = w.palace_position
+        x = pos.x if pos else 12 + ((i * 37 + 13) % 76)
+        y = pos.y if pos else 10 + ((i * 53 + 7) % 78)
+        result.append({
+            "id": w.id, "word": w.word,
+            "definition_zh": w.definition_zh, "phonetic": w.phonetic,
+            "x": x, "y": y,
+        })
+    return jsonify(result)
+
+
+@api_bp.route("/api/palace/<int:word_id>", methods=["POST"])
+@login_required
+def api_palace_save(word_id):
+    Word.query.filter_by(id=word_id, user_id=current_user.id).first_or_404()
+    data = request.get_json() or {}
+    x = float(data.get("x", 50))
+    y = float(data.get("y", 50))
+    pos = PalacePosition.query.get(word_id)
+    today = date.today().isoformat()
+    if pos:
+        pos.x = x
+        pos.y = y
+        pos.updated_at = today
+    else:
+        pos = PalacePosition(word_id=word_id, x=x, y=y, updated_at=today)
+        db.session.add(pos)
+    db.session.commit()
+    return jsonify({"ok": True})
