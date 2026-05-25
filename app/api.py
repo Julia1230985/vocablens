@@ -378,16 +378,23 @@ def api_import_file():
             text = "\n".join(page.extract_text() or "" for page in reader.pages)
         elif name.endswith(".docx") or name.endswith(".doc"):
             import docx
-            with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
-                f.save(tmp)
-                tmp_path = tmp.name
-            doc = docx.Document(tmp_path)
-            text = "\n".join(p.text for p in doc.paragraphs)
-            os.unlink(tmp_path)
+            tmp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
+                    f.save(tmp)
+                    tmp_path = tmp.name
+                doc = docx.Document(tmp_path)
+                text = "\n".join(p.text for p in doc.paragraphs)
+            finally:
+                if tmp_path:
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:
+                        pass
         else:
             return jsonify({"error": "Unsupported file type. Use .txt, .pdf, .docx, or .csv"}), 400
-    except Exception as e:
-        return jsonify({"error": f"Failed to read file: {str(e)}"}), 400
+    except Exception:
+        return jsonify({"error": "Failed to read file"}), 400
     words = _extract_words_from_text(text)
     return jsonify({"words": words})
 
@@ -416,16 +423,17 @@ def api_palace():
 def api_palace_save(word_id):
     Word.query.filter_by(id=word_id, user_id=current_user.id).first_or_404()
     data = request.get_json() or {}
-    x = float(data.get("x", 50))
-    y = float(data.get("y", 50))
-    pos = PalacePosition.query.get(word_id)
+    try:
+        x = float(data.get("x", 50))
+        y = float(data.get("y", 50))
+    except (ValueError, TypeError):
+        return jsonify({"ok": False}), 400
     today = date.today().isoformat()
-    if pos:
-        pos.x = x
-        pos.y = y
-        pos.updated_at = today
-    else:
-        pos = PalacePosition(word_id=word_id, x=x, y=y, updated_at=today)
-        db.session.add(pos)
+    stmt = db.text(
+        "INSERT INTO palace_positions (word_id, x, y, updated_at) "
+        "VALUES (:wid, :x, :y, :d) "
+        "ON CONFLICT (word_id) DO UPDATE SET x=:x, y=:y, updated_at=:d"
+    )
+    db.session.execute(stmt, {"wid": word_id, "x": x, "y": y, "d": today})
     db.session.commit()
     return jsonify({"ok": True})

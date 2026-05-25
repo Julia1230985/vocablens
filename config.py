@@ -2,7 +2,7 @@ import os
 
 
 class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY") or os.urandom(32).hex()
+    SECRET_KEY = os.environ.get("SECRET_KEY", "local-dev-only-change-in-prod")
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL", "sqlite:///vocablens.db"
     )
@@ -12,6 +12,8 @@ class Config:
             "postgres://", "postgresql://", 1
         )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 
     # Spaced repetition intervals (days)

@@ -18,6 +18,13 @@ def create_app():
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
 
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        from flask import request, jsonify, redirect
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Not authenticated"}), 401
+        return redirect("/login")
+
     from app.models import User
 
     @login_manager.user_loader
