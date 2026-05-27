@@ -7,6 +7,9 @@ ecdict.csv
 venv/
 .venv/
 .DS_Store
+*.log
+.vscode/
+.idea/
 desktop/build/
 desktop/dist/
 desktop/*.spec
