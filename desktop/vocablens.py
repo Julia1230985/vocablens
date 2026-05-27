@@ -99,11 +99,12 @@ def _do_lookup_bg(root: tk.Tk, selection: str, position: tuple[float, float], ge
 
     definition = def_zh or def_en
 
-    if gen == _opt_lookup_gen:
-        root.after(
-            0,
-            lambda: show_definition_popup(root, word, definition, position, phonetic),
-        )
+    # Show popup regardless of gen — user expects to see the result
+    # even if they released and re-pressed Option during the network round-trip
+    root.after(
+        0,
+        lambda: show_definition_popup(root, word, definition, position, phonetic),
+    )
 
     # Save to cloud notebook in background
     save_word(word)

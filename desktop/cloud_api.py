@@ -7,6 +7,7 @@ CONFIG_PATH = os.path.expanduser("~/.vocablens_desktop.json")
 
 _session = None
 _server = None
+_cache = {}  # word -> (phonetic, def_en, def_zh)
 
 
 def _get_session():
@@ -30,20 +31,26 @@ def _get_session():
 
 
 def lookup(word: str) -> tuple[str, str, str]:
-    """Look up a word on the server. Returns (phonetic, def_en, def_zh)."""
+    """Look up a word on the server. Returns (phonetic, def_en, def_zh).
+    Caches results locally so repeated lookups are instant."""
+    if word in _cache:
+        return _cache[word]
+
     session, server = _get_session()
     if not session:
         return "", "", ""
 
     try:
-        res = session.post(f"{server}/api/dictionary", json={"words": [word]}, timeout=5)
+        res = session.post(f"{server}/api/dictionary", json={"words": [word]}, timeout=10)
         if res.status_code == 401:
             print("[VocabLens] Session expired. Run: python login.py")
             return "", "", ""
         data = res.json()
         if data:
             r = data[0]
-            return r.get("phonetic", ""), r.get("def_en", ""), r.get("def_zh", "")
+            result = (r.get("phonetic", ""), r.get("def_en", ""), r.get("def_zh", ""))
+            _cache[word] = result
+            return result
     except Exception as e:
         print(f"[VocabLens] Lookup error: {e}")
 
