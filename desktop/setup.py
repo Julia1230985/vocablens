@@ -9,7 +9,7 @@ OPTIONS = {
         'CFBundleIdentifier': 'com.vocablens.desktop',
         'CFBundleVersion': '1.0.0',
         'CFBundleShortVersionString': '1.0',
-        'LSBackgroundOnly': False,
+        'LSBackgroundOnly': True,
         'NSAccessibilityUsageDescription': 'VocabLens needs Accessibility access to read selected text from any application.',
     },
     'packages': ['pynput', 'requests', 'certifi', 'urllib3', 'charset_normalizer', 'idna'],
