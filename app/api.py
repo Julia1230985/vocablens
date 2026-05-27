@@ -24,12 +24,58 @@ def _next_review_date(review_count: int) -> str:
 # ── Dictionary (shared, no auth required) ─────────────────────────────────────
 
 def _lookup(word: str) -> tuple[str, str, str]:
-    """Look up word in dict_entries table. Returns (phonetic, def_en, def_zh)."""
+    """Look up word or phrase. Tries: ECDICT → Free Dictionary API → split into individual words."""
+    word = word.strip().lower()
+
+    # 1. Try exact match in ECDICT
     entry = DictEntry.query.filter(
-        db.func.lower(DictEntry.word) == word.lower()
+        db.func.lower(DictEntry.word) == word
     ).first()
     if entry:
         return entry.phonetic or "", entry.definition_en or "", entry.definition_zh or ""
+
+    # 2. For multi-word phrases, try Free Dictionary API
+    if " " in word:
+        try:
+            from app.freedict import fetch_extras
+            import json, urllib.request
+            url = "https://api.dictionaryapi.dev/api/v2/entries/en/" + urllib.request.quote(word)
+            req = urllib.request.Request(url, headers={"User-Agent": "VocabLens/1.0"})
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read())
+            if isinstance(data, list) and data:
+                meanings = data[0].get("meanings", [])
+                phonetic = data[0].get("phonetic", "")
+                def_parts = []
+                for m in meanings:
+                    pos = m.get("partOfSpeech", "")
+                    for d in m.get("definitions", [])[:2]:
+                        def_parts.append(f"({pos}) {d.get('definition', '')}")
+                def_en = "\n".join(def_parts[:4])
+                if def_en:
+                    return phonetic, def_en, ""
+        except Exception:
+            pass
+
+        # 3. Fallback: look up each word individually and combine
+        parts = word.split()
+        combined_zh = []
+        combined_en = []
+        phonetics = []
+        for p in parts:
+            e = DictEntry.query.filter(db.func.lower(DictEntry.word) == p).first()
+            if e:
+                if e.phonetic:
+                    phonetics.append(e.phonetic)
+                if e.definition_zh:
+                    first_line = (e.definition_zh or "").split("\n")[0]
+                    combined_zh.append(f"{p}: {first_line}")
+                if e.definition_en:
+                    first_line = (e.definition_en or "").split("\n")[0]
+                    combined_en.append(f"{p}: {first_line}")
+        if combined_zh or combined_en:
+            return " ".join(phonetics), "\n".join(combined_en), "\n".join(combined_zh)
+
     return "", "", ""
 
 
