@@ -1,12 +1,13 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
-from app import db
+from app import db, limiter
 from app.models import User
 
 auth_bp = Blueprint("auth", __name__)
 
 
 @auth_bp.route("/api/auth/register", methods=["POST"])
+@limiter.limit("5 per minute")
 def register():
     data = request.get_json() or {}
     email = (data.get("email") or "").strip().lower()
@@ -31,6 +32,7 @@ def register():
 
 
 @auth_bp.route("/api/auth/login", methods=["POST"])
+@limiter.limit("10 per minute")
 def login():
     data = request.get_json() or {}
     email = (data.get("email") or "").strip().lower()
