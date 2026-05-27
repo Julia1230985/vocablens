@@ -20,6 +20,30 @@ except Exception:
         _SSL_CTX = ssl._create_unverified_context()
 
 
+def fetch_definition(word: str) -> tuple[str, str]:
+    """Return (phonetic, definition_en) for a word or phrase from Free Dictionary API."""
+    if not word:
+        return "", ""
+    url = _API + urllib.request.quote(word.strip().lower())
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "VocabLens/1.0"})
+        with urllib.request.urlopen(req, timeout=_TIMEOUT, context=_SSL_CTX) as resp:
+            data = json.loads(resp.read())
+    except Exception:
+        return "", ""
+
+    if not isinstance(data, list) or not data:
+        return "", ""
+
+    phonetic = data[0].get("phonetic", "")
+    def_parts = []
+    for m in data[0].get("meanings", []):
+        pos = m.get("partOfSpeech", "")
+        for d in m.get("definitions", [])[:2]:
+            def_parts.append(f"({pos}) {d.get('definition', '')}")
+    return phonetic, "\n".join(def_parts[:4])
+
+
 def fetch_extras(word: str) -> tuple[list[str], list[str]]:
     """Return (examples, synonyms) for a word."""
     if not word or " " in word:

@@ -7,7 +7,8 @@ CONFIG_PATH = os.path.expanduser("~/.vocablens_desktop.json")
 
 _session = None
 _server = None
-_cache = {}  # word -> (phonetic, def_en, def_zh)
+_cache = {}  # word -> (phonetic, def_en, def_zh), max 2000 entries
+_CACHE_MAX = 2000
 
 
 def _get_session():
@@ -49,6 +50,8 @@ def lookup(word: str) -> tuple[str, str, str]:
         if data:
             r = data[0]
             result = (r.get("phonetic", ""), r.get("def_en", ""), r.get("def_zh", ""))
+            if len(_cache) >= _CACHE_MAX:
+                _cache.clear()
             _cache[word] = result
             return result
     except Exception as e:
