@@ -60,6 +60,20 @@ def lookup(word: str) -> tuple[str, str, str]:
     return "", "", ""
 
 
+def save_sentence(text: str) -> bool:
+    """Save a sentence to the user's cloud notebook."""
+    session, server = _get_session()
+    if not session:
+        return False
+    try:
+        res = session.post(f"{server}/api/sentences",
+                           json={"text": text}, timeout=5)
+        return res.status_code == 200
+    except Exception as e:
+        print(f"[VocabLens] Save sentence error: {e}")
+        return False
+
+
 def save_word(word: str) -> bool:
     """Save a word to the user's cloud notebook."""
     session, server = _get_session()

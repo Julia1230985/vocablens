@@ -174,6 +174,31 @@ def api_sentences():
     } for s in rows])
 
 
+@api_bp.route("/api/sentences", methods=["POST"])
+@login_required
+def api_sentence_create():
+    data = request.get_json() or {}
+    text = (data.get("text") or "").strip()
+    if not text:
+        return jsonify({"ok": False}), 400
+    existing = StandaloneSentence.query.filter_by(
+        user_id=current_user.id, text=text
+    ).first()
+    if existing:
+        return jsonify({"ok": True, "id": existing.id, "new": False})
+    sent = StandaloneSentence(
+        user_id=current_user.id,
+        text=text,
+        translation=data.get("translation", ""),
+        structure=data.get("structure", ""),
+        context=data.get("context", ""),
+        created_at=date.today().isoformat(),
+    )
+    db.session.add(sent)
+    db.session.commit()
+    return jsonify({"ok": True, "id": sent.id, "new": True})
+
+
 @api_bp.route("/api/sentences/<int:sid>", methods=["DELETE"])
 @login_required
 def api_sentence_delete(sid):

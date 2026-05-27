@@ -28,8 +28,8 @@ except ImportError:
 
 from pynput import keyboard as kb
 
-from cloud_api import lookup, save_word
-from capture import get_selected_text_with_context, get_text_from_screen_region, clean_selection
+from cloud_api import lookup, save_word, save_sentence
+from capture import get_selected_text_with_context, get_text_from_screen_region, clean_selection, looks_like_sentence
 from popup import show_definition_popup, dismiss_popup, cursor_position
 
 # ── Event queue ──────────────────────────────────────────────────────────────
@@ -88,26 +88,32 @@ def _on_release(key):
 
 def _do_lookup_bg(root: tk.Tk, selection: str, position: tuple[float, float], gen: int):
     selection = clean_selection(selection)
-    if not selection or len(selection.split()) > 6:
+    if not selection:
         return
 
-    word = selection.lower()
-    phonetic, def_en, def_zh = lookup(word)
+    token_count = len(selection.split())
 
-    if not def_zh and not def_en:
-        return
+    # Single word or short phrase: look up definition
+    if token_count <= 6:
+        word = selection.lower()
+        phonetic, def_en, def_zh = lookup(word)
 
-    definition = def_zh or def_en
+        if def_zh or def_en:
+            definition = def_zh or def_en
+            root.after(
+                0,
+                lambda: show_definition_popup(root, word, definition, position, phonetic),
+            )
+            save_word(word)
+            return
 
-    # Show popup regardless of gen — user expects to see the result
-    # even if they released and re-pressed Option during the network round-trip
-    root.after(
-        0,
-        lambda: show_definition_popup(root, word, definition, position, phonetic),
-    )
-
-    # Save to cloud notebook in background
-    save_word(word)
+    # Multi-word selection: save as sentence
+    if token_count >= 2 and looks_like_sentence(selection) and token_count <= 80:
+        save_sentence(selection)
+        root.after(
+            0,
+            lambda: show_definition_popup(root, "Sentence saved", selection[:80], position, ""),
+        )
 
 
 def _start_lookup(root: tk.Tk):
