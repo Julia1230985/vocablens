@@ -31,6 +31,10 @@ from pynput import keyboard as kb
 from cloud_api import lookup, save_word, save_sentence
 from capture import get_selected_text_with_context, get_text_from_screen_region, clean_selection, looks_like_sentence
 from popup import show_definition_popup, dismiss_popup, cursor_position
+try:
+    from local_bridge import start_local_bridge
+except Exception:
+    start_local_bridge = None
 
 # ── Event queue ──────────────────────────────────────────────────────────────
 _queue: queue.Queue = queue.Queue()
@@ -240,6 +244,9 @@ def _start_daemon():
         NSApp.setActivationPolicy_(2)
     except Exception:
         pass
+
+    if start_local_bridge is not None:
+        start_local_bridge()
 
     listener = kb.Listener(on_press=_on_press, on_release=_on_release)
     listener.daemon = True

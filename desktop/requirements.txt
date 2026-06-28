@@ -5,3 +5,4 @@ pyobjc-framework-Quartz
 pyobjc-framework-ApplicationServices
 pyobjc-framework-Vision
 requests
+youtube-transcript-api

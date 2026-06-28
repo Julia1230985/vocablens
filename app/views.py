@@ -1540,6 +1540,7 @@ let shDomainResult = null;
 let shDomainLoading = false;
 let shDomainError = '';
 let shFallbackYoutubeUrl = '';
+const SH_LOCAL_BRIDGE = 'http://127.0.0.1:8765/api/shadow/transcript';
 
 // Flat word list derived from shSegments
 function shAllWords() {
@@ -1806,13 +1807,38 @@ async function shStart() {
   } catch (e) { alert(e.message); renderShadowSetup(); }
 }
 
+async function shFetchTranscriptJson(endpoint, body, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 12000);
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) { data = {}; }
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function shStartFromPayload(body, mode, videoFile) {
-  const res = await fetch(API + '/api/shadow/transcript', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok) {
+  let result = null;
+  if (mode === 'youtube' && body.url) {
+    try {
+      result = await shFetchTranscriptJson(SH_LOCAL_BRIDGE, body, 20000);
+    } catch (e) {
+      result = null;
+    }
+  }
+  if (!result || !result.ok) {
+    result = await shFetchTranscriptJson(API + '/api/shadow/transcript', body, 30000);
+  }
+  const data = result.data || {};
+  if (!result.ok) {
     if (mode === 'youtube' && data.fallback === 'paste_transcript') {
       shRenderYoutubeTranscriptFallback(body.url, data.error);
       return;
