@@ -1289,9 +1289,18 @@ async function analyzePararaph() {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ text }),
     });
-    const data = await res.json();
-    if (data.error) {
-      result.innerHTML = '<div style="color:var(--red)">' + esc(data.error) + '</div>';
+    const raw = await res.text();
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      const preview = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+      result.innerHTML = '<div style="color:var(--red);line-height:1.6">Server returned a web page instead of JSON. ' +
+        'Status: ' + res.status + '. ' + esc(preview || 'Open Render Logs for details.') + '</div>';
+      return;
+    }
+    if (!res.ok || data.error) {
+      result.innerHTML = '<div style="color:var(--red)">' + esc(data.error || ('Request failed: ' + res.status)) + '</div>';
       return;
     }
     let md = esc(data.analysis)
@@ -1344,10 +1353,11 @@ async function paraSaveSentence(btn, sentence, translation) {
   btn.disabled = true;
   btn.textContent = '...';
   try {
-    await fetch(API + '/api/analyze-save-sentence', {
+    const res = await fetch(API + '/api/analyze-save-sentence', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ sentence, translation: translation || '' }),
     });
+    if (!res.ok) throw new Error('Save failed');
     btn.textContent = 'Saved ✓';
     btn.classList.add('added');
   } catch { btn.textContent = 'Error'; }
