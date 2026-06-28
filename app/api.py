@@ -421,49 +421,117 @@ def _save_standalone_for_user(text: str, *, translation: str = "",
     return True, sent.id
 
 
-def _paragraph_analysis(text: str) -> dict:
-    words = re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text or "")
-    sentences = [
-        s.strip() for s in re.split(r"(?<=[.!?])\s+", (text or "").strip())
-        if s.strip()
-    ]
-    candidates = []
-    seen = set()
-    for word in words:
-        w = word.lower().strip("'")
-        if len(w) < 4 or w in _MOBILE_STOP_WORDS or w in seen:
-            continue
-        seen.add(w)
-        phonetic, def_en, def_zh = _lookup(w)
-        if def_zh or def_en:
-            candidates.append({
-                "word": w,
-                "phonetic": phonetic,
-                "def_zh": def_zh,
-                "def_en": def_en,
-            })
-        if len(candidates) >= 12:
-            break
+def _save_word_with_details_for_user(item: dict) -> tuple[bool, str]:
+    w = (item.get("word") or "").strip().lower()
+    if not w:
+        return False, ""
+    if Word.query.filter_by(user_id=current_user.id, word=w).first():
+        return False, w
 
-    analysis = [
-        "## Quick Analysis",
-        f"- Length: {len(words)} words across {len(sentences) or 1} sentence(s).",
-        "- Main use: save the paragraph, identify useful vocabulary, and review sentence-level meaning.",
-    ]
-    if candidates:
-        analysis.append("")
-        analysis.append("## Vocabulary To Notice")
-        for item in candidates[:8]:
-            gloss = item["def_zh"] or item["def_en"] or ""
-            analysis.append(f"- **{item['word']}**: {gloss.splitlines()[0][:100]}")
-    if sentences:
-        analysis.append("")
-        analysis.append("## Sentence Breakdown")
-        for idx, sent in enumerate(sentences[:5], 1):
-            analysis.append(f"{idx}. {sent}")
-    analysis.append("")
-    analysis.append("Note: this is the cloud fallback analysis. Add an LLM key later for deeper explanation.")
-    return {"analysis": "\n".join(analysis), "vocab_words": candidates, "sentences": sentences}
+    phonetic_ec, def_en_ec, def_zh_ec = _lookup(w)
+    phonetic = (item.get("phonetic") or phonetic_ec or "").strip()
+    def_en = (item.get("def_en") or def_en_ec or "").strip()
+    def_zh = (item.get("def_zh") or def_zh_ec or "").strip()
+    if not def_zh and not def_en:
+        def_zh = "(no definition)"
+
+    word_obj = Word(
+        user_id=current_user.id,
+        word=w,
+        definition_zh=def_zh,
+        definition_en=def_en,
+        phonetic=phonetic,
+        created_at=date.today().isoformat(),
+        next_review=(date.today() + timedelta(days=1)).isoformat(),
+    )
+    db.session.add(word_obj)
+    return True, w
+
+
+def _paragraph_analysis(text: str) -> dict:
+    api_key = current_app.config.get("ANTHROPIC_API_KEY")
+    if not api_key:
+        raise RuntimeError("ANTHROPIC_API_KEY not set")
+
+    import json as _json
+    import anthropic
+
+    prompt = f"""你是一位资深英语文学教授，帮助中文母语的英语学习者深入理解一段英文。请用中文回答，分析以下段落：
+
+"{text}"
+
+请按以下结构输出（用markdown格式）：
+
+## 背景
+这段话出自什么样的语境？什么时代、什么风格、什么类型的文本？如果能识别出具体作品或作者，请指出。
+
+## 整体理解
+用通俗的中文解释这段话到底在说什么。不要逐字翻译，而是讲清楚作者想表达的核心意思和情感。
+
+## 逐句拆解
+对每个句子：
+1. 原文
+2. 中文翻译
+3. 关键词/短语解释（标注难词的词性、含义、用法）
+4. 句子结构分析（主语/谓语/修饰成分等，帮助理解长句）
+
+## 修辞与写作手法
+指出段落中使用的修辞手法（比喻、排比、对比等），解释其效果。
+
+## 值得积累的表达
+列出5-10个值得学习的高级词汇或短语，附上音标、中文释义、例句。
+
+---
+
+最后，请在markdown之后输出两段JSON数据：
+
+第一行输出 `===VOCAB_JSON===`，然后输出值得积累的表达：
+[{{"word": "patrician", "phonetic": "pəˈtrɪʃən", "def_zh": "贵族的；高贵的", "def_en": "relating to aristocrats or the upper class"}}]
+
+第二行输出 `===SENTENCES_JSON===`，然后输出逐句拆解中的每个句子：
+[{{"en": "原文英文句子", "zh": "中文翻译", "analysis": "关键词和结构的简要分析"}}]
+
+每段JSON独占一行，不要其他内容。"""
+
+    client = anthropic.Anthropic(api_key=api_key)
+    message = client.messages.create(
+        model="claude-haiku-4-5-20251001",
+        max_tokens=8000,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    raw = message.content[0].text.strip()
+
+    analysis = raw
+    vocab_words = []
+    sentences = []
+
+    if "===VOCAB_JSON===" in raw:
+        parts = raw.split("===VOCAB_JSON===", 1)
+        analysis = parts[0].strip()
+        remainder = parts[1]
+        if "===SENTENCES_JSON===" in remainder:
+            vocab_part, sent_part = remainder.split("===SENTENCES_JSON===", 1)
+        else:
+            vocab_part = remainder
+            sent_part = ""
+        try:
+            vocab_words = _json.loads(vocab_part.strip())
+        except Exception:
+            vocab_words = []
+        try:
+            if sent_part.strip():
+                sentences = _json.loads(sent_part.strip())
+        except Exception:
+            sentences = []
+    elif "===SENTENCES_JSON===" in raw:
+        parts = raw.split("===SENTENCES_JSON===", 1)
+        analysis = parts[0].strip()
+        try:
+            sentences = _json.loads(parts[1].strip())
+        except Exception:
+            sentences = []
+
+    return {"analysis": analysis, "vocab_words": vocab_words, "sentences": sentences}
 
 
 @api_bp.route("/api/import/parse", methods=["POST"])
@@ -512,39 +580,54 @@ def api_analyze_paragraph():
     data = request.get_json() or {}
     text = (data.get("text") or "").strip()
     if not text:
-        return jsonify({"error": "No paragraph"}), 400
-    result = _paragraph_analysis(text)
+        return jsonify({"error": "No text provided"}), 400
 
-    saved_words = []
-    for item in result["vocab_words"]:
-        is_new, saved_word = _save_word_for_user(item["word"])
-        if saved_word:
-            saved_words.append({"word": saved_word, "is_new": is_new})
+    try:
+        result = _paragraph_analysis(text)
 
-    _paragraph_changed, paragraph_id = _save_standalone_for_user(
-        text,
-        structure="Paragraph analysis note\n\n" + result["analysis"],
-        context=data.get("context", "Paragraph Analysis"),
-    )
+        saved_words = []
+        for item in result["vocab_words"]:
+            if not isinstance(item, dict):
+                continue
+            is_new, saved_word = _save_word_with_details_for_user(item)
+            if saved_word:
+                saved_words.append({"word": saved_word, "is_new": is_new})
 
-    saved_sentences = []
-    for sentence in result["sentences"][:8]:
-        _changed, sid = _save_standalone_for_user(
-            sentence,
-            structure="Sentence from paragraph analysis",
+        _paragraph_changed, paragraph_id = _save_standalone_for_user(
+            text,
+            structure="Paragraph analysis note\n\n" + result["analysis"],
             context=data.get("context", "Paragraph Analysis"),
         )
-        if sid is not None:
-            saved_sentences.append({"id": sid, "text": sentence})
 
+        db.session.commit()
+        return jsonify({
+            "analysis": result["analysis"],
+            "saved_words": saved_words,
+            "paragraph_id": paragraph_id,
+            "sentences": result["sentences"],
+        })
+    except RuntimeError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        db.session.rollback()
+        return jsonify({"error": f"Analysis failed: {exc}"}), 500
+
+
+@api_bp.route("/api/analyze-save-sentence", methods=["POST"])
+@login_required
+def api_analyze_save_sentence():
+    data = request.get_json() or {}
+    sentence = (data.get("sentence") or "").strip()
+    translation = (data.get("translation") or "").strip()
+    if not sentence:
+        return jsonify({"error": "No sentence"}), 400
+    changed, sid = _save_standalone_for_user(
+        sentence,
+        translation=translation,
+        context=data.get("context", "Paragraph Analysis"),
+    )
     db.session.commit()
-    return jsonify({
-        "analysis": result["analysis"],
-        "saved_words": saved_words,
-        "paragraph_id": paragraph_id,
-        "saved_sentences": saved_sentences,
-        "sentences": [{"en": s, "zh": "", "analysis": ""} for s in result["sentences"]],
-    })
+    return jsonify({"ok": True, "is_new": changed, "id": sid})
 
 
 @api_bp.route("/api/mobile/sync", methods=["POST"])
@@ -582,7 +665,9 @@ def api_mobile_sync():
                 analysis = _paragraph_analysis(text)
                 saved_words = []
                 for word in analysis["vocab_words"]:
-                    is_new, saved_word = _save_word_for_user(word["word"])
+                    if not isinstance(word, dict):
+                        continue
+                    is_new, saved_word = _save_word_with_details_for_user(word)
                     if saved_word:
                         saved_words.append({"word": saved_word, "is_new": is_new})
                 _changed, paragraph_id = _save_standalone_for_user(
@@ -590,22 +675,14 @@ def api_mobile_sync():
                     structure="Paragraph analysis note\n\n" + analysis["analysis"],
                     context=payload.get("context", "Mobile Paragraph Analysis"),
                 )
-                saved_sentences = []
-                for sentence in analysis["sentences"][:8]:
-                    _sent_changed, sid = _save_standalone_for_user(
-                        sentence,
-                        structure="Sentence from paragraph analysis",
-                        context=payload.get("context", "Mobile Paragraph Analysis"),
-                    )
-                    if sid is not None:
-                        saved_sentences.append({"id": sid, "text": sentence})
                 results.append({
                     "id": client_id,
                     "ok": True,
                     "analysis": analysis["analysis"],
                     "saved_words": saved_words,
                     "paragraph_id": paragraph_id,
-                    "saved_sentences": saved_sentences,
+                    "saved_sentences": [],
+                    "sentences": analysis["sentences"],
                 })
             else:
                 results.append({"id": client_id, "ok": False, "error": "Unknown item type"})

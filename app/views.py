@@ -561,6 +561,50 @@ HTML = r"""
   .zen-done .sub { font-size: 14px; color: var(--sub); }
 
 
+
+
+  /* Paragraph analysis */
+  .para-section { width: 100%; max-width: 580px; margin-top: 36px; }
+  .para-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .para-sub { font-size: 12px; color: var(--sub); margin-bottom: 12px; }
+  .para-textarea { width: 100%; min-height: 120px; padding: 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 14px; font-family: var(--serif); line-height: 1.7; outline: none;
+      resize: vertical; box-shadow: var(--shadow-sm); transition: border-color .2s; }
+  .para-textarea:focus { border-color: var(--accent-light);
+      box-shadow: var(--shadow-sm), 0 0 0 3px rgba(139,126,116,.06); }
+  .para-textarea::placeholder { color: var(--muted); }
+  .para-btn { margin-top: 10px; background: var(--accent); color: #fff; border: none;
+      border-radius: var(--radius-sm); padding: 10px 22px; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: all .2s; }
+  .para-btn:hover { background: var(--accent-light); box-shadow: var(--shadow-sm); }
+  .para-result { margin-top: 16px; font-size: 14px; line-height: 1.75; color: var(--text); }
+  .para-result h3.para-h { font-size: 16px; font-weight: 700; color: var(--accent);
+      margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border-light); }
+  .para-result h4.para-h4 { font-size: 14px; font-weight: 600; color: var(--text); margin: 14px 0 6px; }
+  .para-result code { font-family: var(--mono); font-size: 13px; background: var(--bg-warm);
+      padding: 1px 5px; border-radius: 4px; color: var(--accent); }
+  .para-result li { margin-bottom: 6px; margin-left: 16px; }
+  .para-result b { color: var(--text); }
+  .para-saved-msg { background: var(--green-bg); color: var(--green); border: 1px solid rgba(143,168,154,.3);
+      border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+  .para-add-sent { font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--accent);
+      background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px;
+      cursor: pointer; margin-left: 6px; transition: all .15s; vertical-align: middle; }
+  .para-add-sent:hover { background: var(--bg-warm); border-color: var(--accent-light); }
+  .para-add-sent.added { color: var(--green); border-color: rgba(143,168,154,.5); cursor: default; }
+  .para-add-sent:disabled { opacity: .5; cursor: wait; }
+  .para-sentences { margin-top: 20px; }
+  .para-sent-card { background: var(--card); border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 10px;
+      box-shadow: var(--shadow-sm); }
+  .para-sent-en { font-family: var(--serif); font-size: 15px; color: var(--text);
+      line-height: 1.65; margin-bottom: 6px; }
+  .para-sent-zh { font-size: 13px; color: var(--sub); line-height: 1.6; margin-bottom: 6px; }
+  .para-sent-analysis { font-size: 12px; color: var(--accent); line-height: 1.55;
+      background: var(--bg-warm); padding: 8px 10px; border-radius: var(--radius-xs);
+      margin-bottom: 8px; }
+
   /* ── Shadow Listening ──────────────── */
   .shadow-setup { max-width: 720px; margin: 0 auto; padding: 28px; }
   .shadow-setup h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
@@ -1176,6 +1220,14 @@ function renderHome() {
         </div>
       </div>
 
+      <div class="para-section">
+        <div class="para-title">Paragraph Analysis</div>
+        <div class="para-sub">Paste a paragraph to get deep analysis: background, meaning, sentence breakdown, vocabulary.</div>
+        <textarea id="para-input" class="para-textarea" placeholder="Paste any English paragraph here..."></textarea>
+        <button class="para-btn" onclick="analyzePararaph()">Analyze</button>
+        <div id="para-result" class="para-result"></div>
+      </div>
+
       <div style="width:100%;max-width:580px;margin-top:36px;background:var(--card);border:1px solid var(--border-light);border-radius:16px;padding:24px 28px;box-shadow:var(--shadow-md)">
         <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px">Mac Desktop App</div>
         <div style="font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:12px">
@@ -1220,6 +1272,85 @@ async function dictAdd(word) {
   await fetch(API + '/api/import', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ words: [word] }) });
   for (const r of dictResults) { if (r.word.toLowerCase() === word.toLowerCase()) r.added = true; }
   const wRes = await fetch(API + '/api/words'); allWords = await wRes.json(); renderHome();
+}
+
+
+async function analyzePararaph() {
+  const input = document.getElementById('para-input');
+  const result = document.getElementById('para-result');
+  if (!input || !result) return;
+  const text = input.value.trim();
+  if (!text) return;
+
+  result.innerHTML = '<div style="color:var(--sub);padding:20px 0">Analyzing...</div>';
+
+  try {
+    const res = await fetch(API + '/api/analyze-paragraph', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    if (data.error) {
+      result.innerHTML = '<div style="color:var(--red)">' + esc(data.error) + '</div>';
+      return;
+    }
+    let md = esc(data.analysis)
+      .replace(/^## (.+)$/gm, '<h3 class="para-h">$1</h3>')
+      .replace(/^### (.+)$/gm, '<h4 class="para-h4">$1</h4>')
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/`(.+?)`/g, '<code>$1</code>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/^(\d+)\. (.+)$/gm, '<li><b>$1.</b> $2</li>')
+      .replace(/\n\n/g, '<br><br>')
+      .replace(/\n/g, '<br>');
+
+    const saved = data.saved_words || [];
+    const newCount = saved.filter(w => w.is_new).length;
+    let savedMsg = '';
+    if (saved.length > 0) {
+      savedMsg = '<div class="para-saved-msg">' + saved.length + ' words saved to notebook' +
+        (newCount < saved.length ? ' (' + (saved.length - newCount) + ' already existed)' : '') + '</div>';
+    }
+
+    const sentences = data.sentences || [];
+    let sentHtml = '';
+    if (sentences.length > 0) {
+      sentHtml = '<div class="para-sentences"><h3 class="para-h">Sentences</h3>';
+      for (let i = 0; i < sentences.length; i++) {
+        const s = sentences[i];
+        const en = s.en || '';
+        const zh = s.zh || '';
+        const analysis = s.analysis || '';
+        const safeEn = esc(en).replace(/'/g, "\\'");
+        const safeZh = esc(zh).replace(/'/g, "\\'");
+        sentHtml += `
+          <div class="para-sent-card">
+            <div class="para-sent-en">${esc(en)}</div>
+            <div class="para-sent-zh">${esc(zh)}</div>
+            ${analysis ? '<div class="para-sent-analysis">' + esc(analysis) + '</div>' : ''}
+            <button class="para-add-sent" onclick="paraSaveSentence(this,'${safeEn}','${safeZh}')">+ Save to Notebook</button>
+          </div>`;
+      }
+      sentHtml += '</div>';
+    }
+
+    result.innerHTML = savedMsg + md + sentHtml;
+  } catch (e) {
+    result.innerHTML = '<div style="color:var(--red)">Error: ' + esc(e.message) + '</div>';
+  }
+}
+
+async function paraSaveSentence(btn, sentence, translation) {
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    await fetch(API + '/api/analyze-save-sentence', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ sentence, translation: translation || '' }),
+    });
+    btn.textContent = 'Saved ✓';
+    btn.classList.add('added');
+  } catch { btn.textContent = 'Error'; }
 }
 
 // ── Notebook ────────────────────────────
