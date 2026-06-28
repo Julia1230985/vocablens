@@ -493,7 +493,7 @@ def _paragraph_analysis(text: str) -> dict:
 
 每段JSON独占一行，不要其他内容。"""
 
-    client = anthropic.Anthropic(api_key=api_key)
+    client = anthropic.Anthropic(api_key=api_key, timeout=45.0)
     message = client.messages.create(
         model="claude-haiku-4-5-20251001",
         max_tokens=8000,

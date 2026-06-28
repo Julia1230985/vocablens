@@ -28,6 +28,19 @@ def create_app():
             return jsonify({"error": "Not authenticated"}), 401
         return redirect("/login")
 
+    @app.errorhandler(Exception)
+    def handle_exception(exc):
+        from flask import request, jsonify
+        from werkzeug.exceptions import HTTPException
+        if isinstance(exc, HTTPException):
+            if request.path.startswith("/api/"):
+                return jsonify({"error": exc.description or exc.name}), exc.code
+            return exc
+        app.logger.exception("Unhandled application error")
+        if request.path.startswith("/api/"):
+            return jsonify({"error": f"Internal server error: {type(exc).__name__}"}), 500
+        raise exc
+
     from app.models import User
 
     @login_manager.user_loader
