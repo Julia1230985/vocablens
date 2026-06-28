@@ -291,6 +291,9 @@ HTML = r"""
     --shadow-lg: 0 8px 28px rgba(58,54,50,.08), 0 4px 8px rgba(58,54,50,.04);
     --shadow-hover: 0 12px 36px rgba(58,54,50,.1), 0 4px 12px rgba(58,54,50,.06);
     --radius: 16px; --radius-sm: 10px; --radius-xs: 7px;
+    --sans: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+    --serif: ui-serif, Georgia, "Times New Roman", serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
@@ -558,40 +561,363 @@ HTML = r"""
   .zen-done .sub { font-size: 14px; color: var(--sub); }
 
 
-  /* Shadow listening */
-  .shadow-page { max-width: 1120px; margin: 0 auto; padding: 4px 0 56px; }
-  .shadow-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-end; margin-bottom: 18px; }
-  .shadow-title { font-size: 24px; font-weight: 760; letter-spacing: -.2px; color: var(--text); }
-  .shadow-sub { font-size: 13px; color: var(--sub); margin-top: 4px; max-width: 620px; }
-  .shadow-status { font-size: 12px; color: var(--accent); background: var(--accent-bg); border: 1px solid rgba(139,126,116,.16); border-radius: 999px; padding: 6px 11px; white-space: nowrap; }
-  .shadow-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 18px; align-items: start; }
-  .shadow-panel { background: var(--card); border: 1px solid var(--border-light); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px; }
-  .shadow-panel h3 { font-size: 14px; color: var(--accent); margin-bottom: 10px; }
-  .shadow-input, .shadow-textarea { width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: 14px; padding: 11px 12px; outline: none; }
-  .shadow-input:focus, .shadow-textarea:focus { border-color: var(--accent-light); box-shadow: 0 0 0 3px rgba(139,126,116,.06); }
-  .shadow-textarea { min-height: 260px; resize: vertical; line-height: 1.65; }
-  .shadow-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
-  .shadow-btn { border: none; border-radius: var(--radius-sm); padding: 9px 13px; font-size: 13px; font-weight: 650; cursor: pointer; background: var(--accent); color: #fff; }
-  .shadow-btn.secondary { background: var(--green); }
-  .shadow-btn.ghost { background: var(--bg-warm); color: var(--text); border: 1px solid var(--border); }
-  .shadow-meter { margin-top: 14px; height: 8px; border-radius: 999px; background: var(--bg-warm); overflow: hidden; }
-  .shadow-meter span { display: block; height: 100%; background: var(--green); width: 0%; transition: width .2s; }
-  .shadow-doc { min-height: 460px; }
-  .shadow-empty { color: var(--sub); font-size: 14px; line-height: 1.7; padding: 28px; text-align: center; }
-  .shadow-sentence { border-bottom: 1px solid var(--border-light); padding: 16px 0; }
-  .shadow-sentence:first-child { padding-top: 0; }
-  .shadow-sent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-  .shadow-sent-no { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
-  .shadow-sent-tools { display: flex; gap: 7px; flex-wrap: wrap; }
-  .shadow-tool { border: 1px solid var(--border); background: var(--card); color: var(--accent); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 650; cursor: pointer; }
-  .shadow-words { font-size: 18px; line-height: 1.9; }
-  .shadow-word { display: inline; border-radius: 6px; padding: 1px 3px; margin: 0 1px; cursor: pointer; transition: background .15s, color .15s; }
-  .shadow-word:hover { background: var(--accent-bg); color: var(--accent); }
-  .shadow-word.stop { color: var(--sub); cursor: default; }
-  .shadow-word.saved { background: var(--green-bg); color: var(--green); }
-  .shadow-note { margin-top: 12px; color: var(--sub); font-size: 12px; min-height: 18px; }
-  .shadow-kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg-warm); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; color: var(--accent); }
-  @media (max-width: 820px) { .shadow-grid { grid-template-columns: 1fr; } .shadow-head { display: block; } .shadow-status { display: inline-block; margin-top: 10px; } }
+  /* ── Shadow Listening ──────────────── */
+  .shadow-setup { max-width: 720px; margin: 0 auto; padding: 28px; }
+  .shadow-setup h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .shadow-setup .sub { font-size: 13px; color: var(--sub); margin-bottom: 24px; }
+  .shadow-url-area { margin-bottom: 20px; }
+  .shadow-url-area input { width: 100%; padding: 14px 18px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 14px; outline: none; box-shadow: var(--shadow-sm); transition: all .2s; }
+  .shadow-url-area input:focus { border-color: var(--accent-light);
+      box-shadow: var(--shadow-sm), 0 0 0 3px rgba(139,126,116,.06); }
+  .shadow-mode-tabs { display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap; }
+  .shadow-mode-tab { border: 1px solid var(--border); background: var(--card); color: var(--sub);
+      border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all .18s; }
+  .shadow-mode-tab:hover { color: var(--text); border-color: var(--accent-light); }
+  .shadow-mode-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .shadow-file-box { border: 1.5px dashed var(--border); border-radius: var(--radius);
+      background: var(--card); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-sm); }
+  .shadow-file-box input { width: 100%; font-size: 13px; color: var(--sub); }
+  .shadow-file-hint { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
+  .shadow-manual-toggle { font-size: 12px; color: var(--sub); cursor: pointer;
+      margin-top: 8px; display: inline-block; }
+  .shadow-manual-toggle:hover { color: var(--accent); }
+  .shadow-input-area { position: relative; margin-bottom: 20px; }
+  .shadow-input-area textarea { width: 100%; min-height: 120px; padding: 16px;
+      border-radius: var(--radius); border: 1.5px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 16px;
+      font-family: inherit; outline: none; resize: vertical; line-height: 1.7;
+      box-shadow: var(--shadow-sm); transition: border-color .2s; }
+  .shadow-input-area textarea:focus { border-color: var(--accent-light);
+      box-shadow: var(--shadow-md), 0 0 0 3px rgba(139,126,116,.06); }
+  .shadow-input-area textarea::placeholder { color: var(--muted); }
+  .shadow-actions { display: flex; gap: 10px; margin-bottom: 28px; }
+  .shadow-btn { padding: 10px 22px; border-radius: var(--radius-sm); border: none;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .shadow-btn-primary { background: var(--accent); color: #fff; }
+  .shadow-btn-primary:hover { background: var(--accent-light); box-shadow: var(--shadow-sm); }
+  .shadow-btn-secondary { background: var(--card); color: var(--sub);
+      border: 1px solid var(--border); }
+  .shadow-btn-secondary:hover { color: var(--text); border-color: var(--accent-light); }
+
+  /* Shadow page (split view) — breaks out of .container constraints */
+  .container:has(.sh-page) { max-width: none; padding: 0; display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 60px); }
+  .sh-page {
+    width: min(1400px, 97vw); height: min(95vh, 900px);
+    background: var(--card); border: 1px solid var(--border-light);
+    border-radius: var(--radius); box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: row; overflow: hidden;
+    position: relative; margin: 0 auto;
+  }
+  /* left video pane */
+  .sh-videopane {
+    width: 50%; flex-shrink: 0; border-right: 1px solid var(--border);
+    background: linear-gradient(180deg, #FCFBFA, var(--bg-warm));
+    padding: 30px 32px; display: flex; flex-direction: column; gap: 22px;
+  }
+  .sh-bigvideo {
+    width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-sm);
+    position: relative; overflow: hidden; cursor: pointer; box-shadow: var(--shadow-md);
+    border: 1px solid rgba(0,0,0,.06);
+    background: radial-gradient(85% 95% at 76% 14%, #F2D9B3 0%, #DEBB90 24%, #BBA189 56%, #8E8175 100%);
+  }
+  .sh-bigvideo::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(45% 60% at 22% 80%, rgba(255,255,255,.26), transparent 70%);
+    pointer-events: none;
+  }
+  .sh-bigvideo iframe { position: absolute; top: 0; left: 0; width: 100%; height: 120%; z-index: 1; }
+  .sh-local-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+      background: #000; z-index: 1; }
+  .sh-local-audio { position: absolute; left: 32px; right: 32px; bottom: 30px; width: calc(100% - 64px);
+      z-index: 2; }
+  .sh-audio-visual {
+    position: absolute; inset: 0; z-index: 1; display: grid; place-items: center;
+    background: radial-gradient(85% 95% at 76% 14%, #F2D9B3 0%, #BBA189 56%, #60584F 100%);
+    color: rgba(255,255,255,.92); text-align: center; padding: 34px;
+  }
+  .sh-audio-visual .name { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.25; max-width: 85%; }
+  .sh-audio-visual .kind { margin-top: 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .72; }
+  .sh-bv-tag {
+    position: absolute; top: 14px; left: 14px; z-index: 2;
+    font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: #fff;
+    background: rgba(58,54,50,.4); padding: 3px 9px; border-radius: 6px; backdrop-filter: blur(3px);
+  }
+  .sh-bv-title {
+    position: absolute; left: 18px; bottom: 16px; right: 18px; z-index: 2; color: #fff;
+    font-family: var(--serif); font-size: 23px; font-weight: 600; line-height: 1.2;
+    text-shadow: 0 1px 8px rgba(40,30,20,.4); pointer-events: none;
+  }
+  .sh-bv-channel { font-size: 12px; font-weight: 500; opacity: .9; margin-top: 3px; }
+  .sh-bv-play {
+    position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; z-index: 2;
+    border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center;
+    box-shadow: 0 4px 18px rgba(40,30,20,.3); transition: transform .18s, background .2s;
+    border: none; cursor: pointer;
+  }
+  .sh-bigvideo:hover .sh-bv-play { transform: scale(1.06); background: #fff; }
+  .sh-bv-play svg { width: 28px; height: 28px; margin-left: 4px; color: var(--accent); }
+  .sh-bv-play.idle { animation: shBreathe 2.4s ease-in-out infinite; }
+  .sh-imm-toggle {
+    position: absolute; top: 14px; right: 14px; z-index: 3;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    font-family: var(--sans); font-size: 11.5px; font-weight: 600; color: #fff;
+    background: rgba(40,32,26,.4); border: 1px solid rgba(255,255,255,.25);
+    backdrop-filter: blur(4px); border-radius: 999px; padding: 6px 12px;
+    transition: background .18s;
+  }
+  .sh-imm-toggle:hover { background: rgba(40,32,26,.62); }
+  .sh-imm-toggle svg { width: 14px; height: 14px; }
+
+  /* Immersive mode — same page, just fullscreen with video expanded */
+  .sh-page-immersive { width: 100vw !important; height: 100vh !important;
+      max-width: none !important; border-radius: 0 !important;
+      border: none !important; box-shadow: none !important; }
+  .sh-page-immersive .sh-videopane { width: 100% !important; border: none !important;
+      padding: 0 !important; gap: 0 !important; background: #000 !important; }
+  .sh-page-immersive .sh-surface { display: none !important; }
+  .sh-page-immersive .sh-vmeta,
+  .sh-page-immersive .sh-scrub,
+  .sh-page-immersive .sh-legend,
+  .sh-page-immersive .sh-pane-foot { display: none !important; }
+  .sh-page-immersive .sh-bigvideo { flex: 1 !important; aspect-ratio: auto !important;
+      border-radius: 0 !important; box-shadow: none !important; border: none !important; }
+  .sh-page-immersive .sh-bigvideo iframe { width: 100% !important; height: 120% !important; }
+  .sh-page-immersive .sh-bv-play,
+  .sh-page-immersive .sh-bv-title,
+  .sh-page-immersive .sh-bv-tag { display: none !important; }
+  /* Show the typing bar at bottom in immersive */
+  .sh-page-immersive .sh-videopane::after {
+      content: ''; display: block; flex-shrink: 0; height: 0; }
+  .sh-page-immersive .sh-imm-toggle { display: none !important; }
+
+  .sh-imm-jot { display: none !important; }
+  .sh-page-immersive .sh-imm-jot { display: flex !important;
+      flex-shrink: 0; align-items: center; gap: 12px;
+      background: #1a1a1a; border-top: 1px solid rgba(255,255,255,.1);
+      padding: 14px 24px; }
+  .sh-page-immersive .sh-imm-jot input { flex: 1; background: transparent; border: none;
+      outline: none; color: #fff; font-family: var(--serif); font-style: italic;
+      font-size: 17px; caret-color: #fff; }
+  .sh-page-immersive .sh-imm-jot input::placeholder { color: rgba(255,255,255,.35); }
+  .sh-imm-ek { display: flex; align-items: center; gap: 7px; font-size: 11.5px;
+      color: rgba(255,255,255,.5); white-space: nowrap; }
+  .sh-imm-ek kbd { font-family: var(--sans); font-size: 11px; background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.25); border-radius: 5px; padding: 1px 6px; color: #fff; }
+  .sh-imm-exit-btn { position: absolute; top: 16px; right: 16px; z-index: 3;
+      display: none; align-items: center; gap: 7px; cursor: pointer;
+      font-family: var(--sans); font-size: 12.5px; font-weight: 600; color: #fff;
+      background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.25);
+      backdrop-filter: blur(6px); border-radius: 999px; padding: 8px 15px; }
+  .sh-page-immersive .sh-imm-exit-btn { display: flex; }
+  .sh-imm-exit-btn:hover { background: rgba(0,0,0,.8); }
+
+  .sh-imm-jot { flex-shrink: 0; display: flex; align-items: center; gap: 12px;
+      background: #1a1a1a; border-top: 1px solid rgba(255,255,255,.1);
+      padding: 14px 24px; }
+  .sh-imm-jot input { flex: 1; background: transparent; border: none; outline: none; color: #fff;
+      font-family: var(--serif); font-style: italic; font-size: 17px; caret-color: #fff; }
+  .sh-imm-jot input::placeholder { color: rgba(255,255,255,.35); }
+  .sh-imm-ek { display: flex; align-items: center; gap: 7px; font-size: 11.5px;
+      color: rgba(255,255,255,.5); white-space: nowrap; }
+  .sh-imm-ek kbd { font-family: var(--sans); font-size: 11px; background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.25); border-radius: 5px; padding: 1px 6px; color: #fff; }
+  @keyframes shBreathe { 0%,100% { box-shadow: 0 4px 18px rgba(40,30,20,.3), 0 0 0 0 rgba(255,255,255,.6); } 50% { box-shadow: 0 4px 18px rgba(40,30,20,.3), 0 0 0 16px rgba(255,255,255,0); } }
+
+  .sh-vmeta { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .sh-vtitle { font-size: 16px; font-weight: 600; color: var(--text); }
+  .sh-vchannel { font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+  .sh-vcounts { font-size: 12.5px; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .sh-vcounts b { color: var(--green); font-weight: 600; }
+  .sh-vcounts .hd { color: var(--accent); font-weight: 600; }
+
+  .sh-play-btn {
+    flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%;
+    border: none; cursor: pointer; background: var(--accent); color: #fff;
+    display: grid; place-items: center; transition: transform .15s, background .2s; box-shadow: var(--shadow-sm);
+  }
+  .sh-play-btn:hover { background: #7c7066; transform: scale(1.04); }
+  .sh-play-btn svg { width: 16px; height: 16px; }
+  .sh-scrub { display: flex; align-items: center; gap: 11px; }
+  .sh-scrub-time { font-family: var(--mono); font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; min-width: 34px; }
+  .sh-track { position: relative; flex: 1; height: 6px; border-radius: 999px; background: var(--border); cursor: pointer; }
+  .sh-track-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--accent); }
+  .sh-track-rev { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: rgba(143,168,154,.55); }
+  .sh-track-handle { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); transform: translate(-50%, -50%); box-shadow: var(--shadow-sm); }
+
+  .sh-legend { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .sh-lg { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sub); }
+  .sh-lg .sw { width: 11px; height: 11px; border-radius: 3px; }
+  .sh-lg .sw.caught { background: linear-gradient(180deg, transparent 45%, rgba(143,168,154,.55) 45%); border: 1px solid rgba(143,168,154,.6); }
+  .sh-lg .sw.missed { background: rgba(196,164,106,.22); border: 1px solid var(--orange); }
+  .sh-lg .sw.hard { background: rgba(139,126,116,.12); border-bottom: 2px dotted var(--accent); border-radius: 0; }
+  .sh-lg .sw.stop { background: var(--border); }
+  .sh-pane-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .sh-pane-hint { font-size: 11.5px; color: var(--sub); line-height: 1.4; }
+  .sh-ghost-btn {
+    font-size: 12px; color: var(--sub); cursor: pointer;
+    background: transparent; border: 1px solid var(--border); border-radius: 999px;
+    padding: 5px 13px; transition: all .15s;
+  }
+  .sh-ghost-btn:hover { color: var(--text); border-color: var(--accent-light); background: #fff; }
+
+  /* writing surface */
+  .sh-surface { width: 50%; flex: 1; overflow-y: auto; padding: 34px 52px 120px; scroll-behavior: smooth; }
+  .sh-surface::-webkit-scrollbar { width: 10px; }
+  .sh-surface::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 3px solid var(--card); }
+  .sh-doc-head { margin-bottom: 26px; padding-bottom: 16px; border-bottom: 1px solid var(--border-light); }
+  .sh-doc-kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-light); font-weight: 600; }
+  .sh-doc-title { font-family: var(--serif); font-size: 27px; font-weight: 600; margin: 5px 0 3px; letter-spacing: -.01em; }
+  .sh-doc-meta { font-size: 12.5px; color: var(--sub); }
+
+  .sh-seg { position: relative; padding-left: 52px; margin-bottom: 16px; }
+  .sh-seg-ts { position: absolute; left: 0; top: 7px; font-family: var(--mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; user-select: none; }
+  .sh-seg-text { font-family: var(--serif); font-size: 16px; line-height: 1.75; color: var(--text); }
+
+  .sh-w { transition: background .15s; border-radius: 3px; padding: 0 .5px; }
+  .sh-w.clickable { cursor: pointer; }
+  .sh-w.clickable:hover { background: rgba(139,126,116,.1); }
+  .sh-w-stop { color: var(--muted); }
+  .sh-w-missed { color: #B58F4E; }
+  .sh-w-caught { color: #51705F; font-weight: 600; background: linear-gradient(180deg, transparent 56%, rgba(143,168,154,.40) 56%, rgba(143,168,154,.40) 92%, transparent 92%); }
+  .sh-w-hard { color: #6E6359; font-weight: 600; border-bottom: 1.6px dotted var(--accent-light); }
+  .sh-w-caught.sh-w-hard { border-bottom: 1.6px dotted rgba(143,168,154,.85); }
+  .sh-w.added::after { content: "\2022"; color: var(--green); font-size: .7em; vertical-align: super; margin-left: 1px; }
+
+  .sh-w.animate { animation: shWordIn .44s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes shWordIn { from { opacity: 0; transform: translateY(5px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+
+  .sh-seg-trans {
+    margin-top: 7px; display: flex; gap: 8px; align-items: flex-start;
+    animation: shTransIn .5s ease both;
+  }
+  @keyframes shTransIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .sh-seg-trans .tt { flex-shrink: 0; font-size: 9.5px; font-weight: 700; color: var(--accent-light); border: 1px solid var(--border); border-radius: 5px; padding: 2px 5px; margin-top: 3px; letter-spacing: .04em; }
+  .sh-seg-trans .tx { font-size: 14.5px; line-height: 1.65; color: var(--sub); }
+  .sh-translate-btn { font-family: var(--sans); font-size: 11px; font-weight: 600;
+      color: var(--accent); background: #fff; border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 12px; cursor: pointer; transition: all .15s; }
+  .sh-translate-btn:hover { background: var(--bg-warm); border-color: var(--accent-light); }
+  .sh-translate-btn:disabled { opacity: .5; cursor: wait; }
+
+  /* active "pencil" line */
+  .sh-active { position: relative; padding-left: 52px; margin-top: 4px; }
+  .sh-active.shake { animation: shShake .4s; }
+  @keyframes shShake { 10%,90% { transform: translateX(-1px); } 30%,70% { transform: translateX(2px); } 50% { transform: translateX(-2px); } }
+  .sh-active-ts { position: absolute; left: 0; top: 10px; font-family: var(--mono); font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; display: flex; align-items: center; }
+  .sh-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); display: inline-block; margin-right: 4px; animation: shPulse 1.4s ease-in-out infinite; }
+  .sh-live-dot.paused { background: var(--muted); animation: none; }
+  @keyframes shPulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  .sh-draft {
+    width: 100%; border: none; outline: none; background: transparent;
+    font-family: var(--serif); font-style: italic; font-size: 16px; line-height: 1.75;
+    color: var(--accent); caret-color: var(--accent); padding: 0;
+  }
+  .sh-draft::placeholder { color: var(--muted); font-style: italic; }
+  .sh-hint { margin-top: 6px; font-size: 12px; color: var(--sub); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .sh-hint kbd { font-size: 11px; background: #fff; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--text); }
+  .sh-hint .reveal-count { color: var(--accent); font-weight: 600; }
+  .sh-done-cta { margin: 22px 0 0 52px; }
+  .sh-primary-btn {
+    font-size: 13.5px; font-weight: 600; cursor: pointer; color: #fff;
+    background: var(--accent); border: none; border-radius: 999px; padding: 10px 22px;
+    box-shadow: var(--shadow-sm); transition: background .2s, transform .15s;
+  }
+  .sh-primary-btn:hover { background: #7c7066; transform: translateY(-1px); }
+
+  /* beginner domain map */
+  .sh-domain-panel {
+    margin: -8px 0 24px; padding: 14px 16px;
+    border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+    background: #fff; box-shadow: var(--shadow-sm);
+  }
+  .sh-domain-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sh-domain-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-light); margin-right: 2px; }
+  .sh-domain-select, .sh-domain-input {
+    height: 32px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+    background: var(--bg); color: var(--text); font-size: 12.5px; outline: none;
+    padding: 0 9px;
+  }
+  .sh-domain-input { width: min(180px, 100%); background: #fff; }
+  .sh-domain-btn {
+    height: 32px; border: none; border-radius: var(--radius-xs);
+    background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 700;
+    padding: 0 13px; cursor: pointer; transition: background .15s, transform .15s;
+  }
+  .sh-domain-btn:hover { background: #7c7066; transform: translateY(-1px); }
+  .sh-domain-btn:disabled { opacity: .55; cursor: wait; transform: none; }
+  .sh-domain-cost { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .sh-domain-error { margin-top: 10px; font-size: 12.5px; color: var(--red); }
+  .sh-domain-result { margin-top: 15px; border-top: 1px solid var(--border-light); padding-top: 14px; }
+  .sh-domain-title { font-family: var(--serif); font-size: 21px; font-weight: 600; margin-bottom: 4px; }
+  .sh-domain-summary { font-size: 13.5px; line-height: 1.65; color: var(--text); margin-bottom: 12px; }
+  .sh-domain-section { margin-top: 14px; }
+  .sh-domain-section h4 { font-size: 12px; color: var(--accent); margin-bottom: 7px; }
+  .sh-domain-list { display: flex; flex-direction: column; gap: 7px; }
+  .sh-domain-chip { font-size: 12.5px; line-height: 1.55; color: var(--sub); padding: 8px 10px; background: var(--bg); border-radius: var(--radius-xs); }
+  .sh-domain-term { border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 10px 11px; background: var(--bg); }
+  .sh-domain-term b { font-family: var(--serif); font-size: 17px; color: var(--text); }
+  .sh-domain-term p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.58; color: var(--sub); }
+
+  /* word popup */
+  .sh-scrim { position: fixed; inset: 0; z-index: 40; }
+  .sh-wordpop {
+    position: fixed; z-index: 50; width: 264px; background: var(--card);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg);
+    padding: 14px 16px 15px; animation: shPopIn .16s ease both;
+  }
+  @keyframes shPopIn { from { opacity: 0; transform: translateY(5px) scale(.98); } to { opacity: 1; transform: none; } }
+  .sh-wp-word { font-family: var(--serif); font-size: 21px; font-weight: 600; }
+  .sh-wp-phon { font-family: var(--mono); font-size: 12.5px; color: var(--sub); margin-left: 7px; }
+  .sh-wp-zh { font-size: 15px; margin-top: 7px; color: var(--text); }
+  .sh-wp-en { font-size: 12.5px; line-height: 1.55; color: var(--sub); margin-top: 4px; }
+  .sh-wp-tag { display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .05em; color: var(--accent); background: rgba(139,126,116,.1); border-radius: 5px; padding: 2px 6px; margin-top: 9px; }
+  .sh-wp-add {
+    margin-top: 11px; width: 100%; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; color: var(--accent); background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius-xs); padding: 8px; transition: all .15s;
+  }
+  .sh-wp-add:hover { background: var(--bg-warm); border-color: var(--accent-light); }
+  .sh-wp-add.added { color: var(--green); border-color: rgba(143,168,154,.5); background: rgba(143,168,154,.08); cursor: default; }
+
+  /* toast */
+  .sh-toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: #fff; font-size: 13px; padding: 9px 17px; border-radius: 999px;
+    box-shadow: var(--shadow-lg); z-index: 60; animation: shToastIn .25s ease both;
+  }
+  @keyframes shToastIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  /* summary panel */
+  .sh-summary-scrim { position: fixed; inset: 0; background: rgba(58,54,50,.28); backdrop-filter: blur(3px); z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px; animation: shFade .2s ease both; }
+  @keyframes shFade { from { opacity: 0; } to { opacity: 1; } }
+  .sh-summary {
+    width: min(540px, 96vw); max-height: 90vh; overflow-y: auto; background: var(--card);
+    border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 28px 30px 30px;
+    animation: shPopIn .22s ease both;
+  }
+  .sh-sm-kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-light); font-weight: 600; }
+  .sh-sm-title { font-family: var(--serif); font-size: 25px; font-weight: 600; margin: 4px 0 18px; }
+  .sh-sm-stats { display: flex; gap: 10px; margin-bottom: 22px; }
+  .sh-stat { flex: 1; background: var(--bg-warm); border-radius: var(--radius-sm); padding: 13px 14px; }
+  .sh-stat .n { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+  .sh-stat .n.green { color: #51705F; } .sh-stat .n.acc { color: var(--accent); } .sh-stat .n.org { color: #B58F4E; }
+  .sh-stat .l { font-size: 11.5px; color: var(--sub); margin-top: 5px; }
+  .sh-sm-sec-title { font-size: 12.5px; font-weight: 600; color: var(--text); margin: 4px 0 10px; display: flex; align-items: center; gap: 7px; }
+  .sh-sm-sec-title .c { font-size: 11px; color: var(--sub); font-weight: 500; }
+  .sh-learn { display: flex; flex-direction: column; gap: 8px; }
+  .sh-learn-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); }
+  .sh-learn-row .lw { font-family: var(--serif); font-size: 17px; font-weight: 600; }
+  .sh-learn-row .lp { font-family: var(--mono); font-size: 11.5px; color: var(--sub); }
+  .sh-learn-row .lz { font-size: 13px; color: var(--sub); margin-left: 2px; }
+  .sh-learn-row .ladd { margin-left: auto; flex-shrink: 0; font-size: 11.5px; font-weight: 600; cursor: pointer; color: var(--accent); background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 5px 13px; transition: all .15s; }
+  .sh-learn-row .ladd:hover { background: var(--bg-warm); }
+  .sh-learn-row .ladd.added { color: var(--green); border-color: rgba(143,168,154,.5); cursor: default; }
+  .sh-sm-foot { display: flex; gap: 10px; margin-top: 24px; }
+  .sh-sm-foot .sh-primary-btn { flex: 1; }
+  .sh-sm-foot .sh-ghost-btn { flex-shrink: 0; }
 
   /* ── Memory Palace ──────────────────── */
   .palace { width: 100vw; height: calc(100vh - 57px); position: relative; overflow: hidden;
@@ -1183,105 +1509,1098 @@ function palaceShowTip(e,id){if(_palaceDragging)return;const w=palaceWords.find(
 function palaceHideTip(){const t=document.getElementById('palace-tooltip');if(t)t.classList.remove('show');}
 
 
-// ── Shadow Listening ───────────────────
-let shadowTitle = '';
-let shadowSentences = [];
-let shadowReveal = 0;
-let shadowSavedWords = new Set();
-let shadowSavedSentences = new Set();
-let shadowMsg = '';
-const SHADOW_STOP = new Set(('a an the of to in on at for and but so or it its that this these those is are was were be been being i you he she we they my your his her our their do does did can could should would will may might not no as by from with about into over out up if then than what when where who which how').split(' '));
+// ── Shadow Listening ────────────────────
+let shSegments = [];      // [{start, end, text, words:[{raw,norm,start,is_stop,is_hard}]}]
+let shDuration = 0;
+let shRevealed = 0;       // # words printed so far
+let shCaught = {};         // wordIdx -> true
+let shBlocks = [];         // [{from, to, translation}] — one per Enter press
+let shKw = '';
+let shPhase = 'setup';
+let shManualPaste = false;
+let shInputMode = 'youtube'; // youtube | upload | manual
+let shVideoId = null;
+let shLocalVideoUrl = '';
+let shLocalVideoName = '';
+let shLocalMediaKind = 'video';
+let shLocalVideoScaled = false;
+let shVideoTitle = '';
+let shVideoChannel = '';
+let shPlayer = null;       // YouTube IFrame player
+let shTimePoll = null;
+let shPlaying = false;
+let shTime = 0;            // current playhead (s)
+let shNotebook = [];       // [norm] words added to notebook this session
+let shPopup = null;        // {norm, raw, x, y}
+let shToastTimer = null;
+let shShakeTimer = null;
+let shDomainPreset = 'auto';
+let shDomainCustom = '';
+let shDomainResult = null;
+let shDomainLoading = false;
+let shDomainError = '';
 
-function loadShadow() { document.onkeydown = null; renderShadowSetup(); }
-function shadowSplit(text) { return (text || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean); }
-function shadowNorm(raw) { return (raw || '').toLowerCase().replace(/[^a-z']/g, '').replace(/^'+|'+$/g, ''); }
+// Flat word list derived from shSegments
+function shAllWords() {
+  const out = [];
+  for (const seg of shSegments) for (const w of seg.words) out.push(w);
+  return out;
+}
+
+function shFmt(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec / 60);
+  const s = String(sec % 60).padStart(2, '0');
+  return m + ':' + s;
+}
+
+// Does a revealed word match one of the typed keywords? (loose stem match)
+function shMatched(norm, kwSet) {
+  if (!norm) return false;
+  if (kwSet.has(norm)) return true;
+  for (const kw of kwSet) {
+    if (kw.length >= 4 && (norm.startsWith(kw) || kw.startsWith(norm))) return true;
+  }
+  return false;
+}
+
+function shTranscriptText() {
+  return shSegments.map(seg => seg.text || seg.words.map(w => w.raw).join(' ')).join('\n');
+}
+
+function shSetMode(mode) {
+  shInputMode = mode;
+  shManualPaste = mode !== 'youtube';
+  renderShadow();
+}
+
+function shModeClass(mode) {
+  return shInputMode === mode ? ' active' : '';
+}
+
+function shClearLocalVideo() {
+  if (shLocalVideoUrl) URL.revokeObjectURL(shLocalVideoUrl);
+  shLocalVideoUrl = '';
+  shLocalVideoName = '';
+  shLocalMediaKind = 'video';
+  shLocalVideoScaled = false;
+}
+
+function shDomainSelected(value) {
+  return shDomainPreset === value ? ' selected' : '';
+}
+
+function shDomainResultHtml() {
+  if (shDomainLoading) {
+    return '<div class="sh-domain-result"><div class="sh-domain-summary">Building a beginner map...</div></div>';
+  }
+  if (shDomainError) {
+    return '<div class="sh-domain-error">' + esc(shDomainError) + '</div>';
+  }
+  const r = shDomainResult;
+  if (!r) return '';
+
+  const chips = (items) => (items || []).slice(0, 6)
+    .map(x => '<div class="sh-domain-chip">' + esc(x) + '</div>').join('');
+  const terms = (r.key_terms || []).slice(0, 8).map(t => (
+    '<div class="sh-domain-term"><b>' + esc(t.term || '') + '</b>' +
+    '<p>' + esc(t.plain_meaning || '') + '</p>' +
+    '<p><b>Why:</b> ' + esc(t.why_it_matters || '') + '</p>' +
+    '<p><b>In this video:</b> ' + esc(t.video_context || '') + '</p>' +
+    (t.chinese ? '<p>' + esc(t.chinese) + '</p>' : '') +
+    '</div>'
+  )).join('');
+  const concepts = (r.concepts || []).slice(0, 4).map(c => (
+    '<div class="sh-domain-term"><b>' + esc(c.concept || '') + '</b>' +
+    '<p>' + esc(c.explanation || '') + '</p>' +
+    '<p><b>Analogy:</b> ' + esc(c.analogy || '') + '</p></div>'
+  )).join('');
+  const quiz = (r.quiz || []).slice(0, 3).map(q => (
+    '<div class="sh-domain-chip"><b>Q:</b> ' + esc(q.question || '') +
+    '<br><b>A:</b> ' + esc(q.answer || '') + '</div>'
+  )).join('');
+
+  return '<div class="sh-domain-result">' +
+    '<div class="sh-domain-title">' + esc(r.domain || 'Domain map') + '</div>' +
+    '<div class="sh-domain-summary">' + esc(r.beginner_summary || '') + '</div>' +
+    '<div class="sh-domain-section"><h4>Big picture</h4><div class="sh-domain-chip">' + esc(r.big_picture || '') + '</div></div>' +
+    (chips(r.must_know_first) ? '<div class="sh-domain-section"><h4>Know first</h4><div class="sh-domain-list">' + chips(r.must_know_first) + '</div></div>' : '') +
+    (terms ? '<div class="sh-domain-section"><h4>Terms in this video</h4><div class="sh-domain-list">' + terms + '</div></div>' : '') +
+    (concepts ? '<div class="sh-domain-section"><h4>Core concepts</h4><div class="sh-domain-list">' + concepts + '</div></div>' : '') +
+    (chips(r.common_confusions) ? '<div class="sh-domain-section"><h4>Common confusion</h4><div class="sh-domain-list">' + chips(r.common_confusions) + '</div></div>' : '') +
+    (chips(r.learning_path) ? '<div class="sh-domain-section"><h4>Learning path</h4><div class="sh-domain-list">' + chips(r.learning_path) + '</div></div>' : '') +
+    (quiz ? '<div class="sh-domain-section"><h4>Quick check</h4><div class="sh-domain-list">' + quiz + '</div></div>' : '') +
+    '</div>';
+}
+
+function shDomainPanelHtml() {
+  const custom = esc(shDomainCustom).replace(/"/g, '&quot;');
+  return `
+    <div class="sh-domain-panel" onclick="event.stopPropagation()">
+      <div class="sh-domain-bar">
+        <span class="sh-domain-label">Deep map</span>
+        <select class="sh-domain-select" onchange="shDomainPreset=this.value">
+          <option value="auto"${shDomainSelected('auto')}>Auto</option>
+          <option value="financial markets"${shDomainSelected('financial markets')}>Financial markets</option>
+          <option value="AI"${shDomainSelected('AI')}>AI</option>
+          <option value="hardware"${shDomainSelected('hardware')}>Hardware</option>
+          <option value="business"${shDomainSelected('business')}>Business</option>
+        </select>
+        <input class="sh-domain-input" value="${custom}" placeholder="custom domain"
+               oninput="shDomainCustom=this.value">
+        <button class="sh-domain-btn" onclick="shAnalyzeDomain(this)" ${shDomainLoading ? 'disabled' : ''}>
+          ${shDomainLoading ? 'Analyzing...' : 'Explain for beginner'}
+        </button>
+        <span class="sh-domain-cost">uses gpt-5.4-nano, capped</span>
+      </div>
+      ${shDomainResultHtml()}
+    </div>`;
+}
+
+async function shAnalyzeDomain(btn) {
+  const transcript = shTranscriptText();
+  if (!transcript.trim()) {
+    shDomainError = 'No transcript loaded yet.';
+    shRenderSurface();
+    return;
+  }
+  shDomainLoading = true;
+  shDomainError = '';
+  shDomainResult = null;
+  shRenderSurface();
+
+  const domain = (shDomainCustom.trim() || shDomainPreset || 'auto');
+  try {
+    const res = await fetch(API + '/api/shadow/domain-analysis', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        domain,
+        title: shVideoTitle,
+        transcript,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Domain analysis failed');
+    shDomainResult = data;
+  } catch (e) {
+    shDomainError = e.message || 'Domain analysis failed';
+  } finally {
+    shDomainLoading = false;
+    shRenderSurface();
+  }
+}
+
+async function loadShadow() {
+  if (shPhase !== 'active') {
+    shPhase = 'setup';
+    shSegments = []; shDuration = 0; shRevealed = 0; shCaught = {}; shBlocks = [];
+    shBatch = { from: 0, to: 0 }; shKw = ''; shVideoId = null;
+    shClearLocalVideo();
+    shVideoTitle = ''; shVideoChannel = ''; shPlaying = false; shTime = 0;
+    shNotebook = []; shPopup = null; shTranslations = {};
+    shDomainPreset = 'auto'; shDomainCustom = ''; shDomainResult = null;
+    shDomainLoading = false; shDomainError = '';
+    if (shTimePoll) { clearInterval(shTimePoll); shTimePoll = null; }
+  }
+  renderShadow();
+}
+
+function renderShadow() {
+  if (shPhase === 'active') renderShadowActive();
+  else renderShadowSetup();
+}
+
+// ── Setup ──
 function renderShadowSetup() {
   document.getElementById('app').innerHTML = `
-    <div class="shadow-page">
-      <div class="shadow-head">
-        <div><div class="shadow-title">Shadow Listening</div><div class="shadow-sub">Paste a transcript, reveal it sentence by sentence, and save useful words or sentences into your cloud notebook.</div></div>
-        <div class="shadow-status">cloud notebook</div>
+    <div class="shadow-setup">
+      <h2>Shadow Listening</h2>
+      <div class="sub">Use YouTube, upload a local video/audio file, or practice from a transcript.</div>
+      <div class="shadow-mode-tabs">
+        <button class="shadow-mode-tab${shModeClass('youtube')}" onclick="shSetMode('youtube')">YouTube</button>
+        <button class="shadow-mode-tab${shModeClass('upload')}" onclick="shSetMode('upload')">Upload media</button>
+        <button class="shadow-mode-tab${shModeClass('manual')}" onclick="shSetMode('manual')">Transcript only</button>
       </div>
-      <div class="shadow-grid">
-        <div class="shadow-panel">
-          <h3>Session</h3>
-          <input id="shadow-title" class="shadow-input" placeholder="Title, e.g. Fed speech or AI podcast">
-          <div style="height:10px"></div>
-          <textarea id="shadow-text" class="shadow-textarea" placeholder="Paste transcript or paragraph here..."></textarea>
-          <div class="shadow-actions"><button class="shadow-btn" onclick="shadowStart()">Start</button><button class="shadow-btn ghost" onclick="shadowLoadDemo()">Demo text</button></div>
-          <div class="shadow-note">Tip: use <span class="shadow-kbd">Reveal next</span>, then click content words to save them.</div>
+      ${shInputMode === 'youtube' ? `
+      <div class="shadow-url-area">
+        <input type="text" id="sh-url" placeholder="https://youtube.com/watch?v=..."
+               onkeydown="if(event.key==='Enter')shStart()" autocomplete="off">
+      </div>` : ''}
+      ${shInputMode === 'upload' ? `
+        <div class="shadow-file-box">
+          <input type="file" id="sh-video-file" accept="video/mp4,video/webm,video/quicktime,video/*,audio/mp4,audio/x-m4a,audio/aac,audio/mpeg,audio/*,.m4a,.mp3,.aac">
+          <div class="shadow-file-hint">Choose a local MP4, MOV, WebM, M4A, MP3, or AAC. The file stays in your browser. Paste the transcript below so Shadow can reveal words while it plays.</div>
         </div>
-        <div class="shadow-panel shadow-doc"><div class="shadow-empty">Your revealed transcript will appear here.</div></div>
+        <div class="shadow-input-area">
+          <textarea id="sh-manual" placeholder="Paste this media file's transcript here..." style="min-height:160px"></textarea>
+        </div>` : ''}
+      ${shInputMode === 'manual' ? `
+        <div class="shadow-input-area" style="margin-top:12px">
+          <textarea id="sh-manual" placeholder="Paste transcript here..." style="min-height:140px"></textarea>
+        </div>` : ''}
+      <div class="shadow-actions" style="margin-top:16px">
+        <button class="shadow-btn shadow-btn-primary" onclick="shStart()">Start</button>
       </div>
     </div>`;
-  setTimeout(() => { const el = document.getElementById('shadow-title'); if (el) el.focus(); }, 50);
+  const inp = document.getElementById(shInputMode === 'youtube' ? 'sh-url' : 'sh-manual');
+  if (inp) inp.focus();
 }
-function shadowLoadDemo() {
-  document.getElementById('shadow-title').value = 'AI hardware market note';
-  document.getElementById('shadow-text').value = 'The semiconductor industry sits at the center of the AI boom. Companies are racing to secure advanced chips, memory bandwidth, and data center capacity. For investors, the key question is whether demand can keep compounding as hardware supply catches up.';
-}
-function shadowStart() {
-  const text = (document.getElementById('shadow-text') || {}).value || '';
-  const sentences = shadowSplit(text);
-  if (!sentences.length) return alert('Paste a transcript first.');
-  shadowTitle = ((document.getElementById('shadow-title') || {}).value || '').trim() || 'Shadow session';
-  shadowSentences = sentences; shadowReveal = 0; shadowSavedWords = new Set(); shadowSavedSentences = new Set(); shadowMsg = '';
-  renderShadowActive();
-}
-function renderShadowActive() {
-  const pct = shadowSentences.length ? Math.round((shadowReveal / shadowSentences.length) * 100) : 0;
-  let body = !shadowReveal ? '<div class="shadow-empty">Press Reveal next to print the first sentence.</div>' : '';
-  for (let i = 0; i < shadowReveal; i++) body += renderShadowSentence(shadowSentences[i], i);
+
+async function shStart() {
+  const urlEl = document.getElementById('sh-url');
+  const manualEl = document.getElementById('sh-manual');
+  const fileEl = document.getElementById('sh-video-file');
+  const url = urlEl ? urlEl.value.trim() : '';
+  const text = manualEl ? manualEl.value.trim() : '';
+  const videoFile = fileEl && fileEl.files && fileEl.files.length ? fileEl.files[0] : null;
+  if (shInputMode === 'youtube' && !url) return;
+  if (shInputMode === 'manual' && !text) return;
+  if (shInputMode === 'upload' && (!videoFile || !text)) {
+    alert('Choose a media file and paste its transcript first.');
+    return;
+  }
+
   document.getElementById('app').innerHTML = `
-    <div class="shadow-page">
-      <div class="shadow-head"><div><div class="shadow-title">${esc(shadowTitle)}</div><div class="shadow-sub">Reveal slowly, catch useful language, and save it to the same notebook used by phone and Hold Option.</div></div><div class="shadow-status">${shadowReveal} / ${shadowSentences.length} revealed</div></div>
-      <div class="shadow-grid">
-        <div class="shadow-panel"><h3>Controls</h3><div class="shadow-actions"><button class="shadow-btn" onclick="shadowRevealNext()">Reveal next</button><button class="shadow-btn secondary" onclick="shadowRevealAll()">Reveal all</button><button class="shadow-btn ghost" onclick="shadowReset()">New session</button></div><div class="shadow-meter"><span style="width:${pct}%"></span></div><div class="shadow-note" id="shadow-msg">${esc(shadowMsg)}</div></div>
-        <div class="shadow-panel shadow-doc">${body}</div>
+    <div class="shadow-setup" style="text-align:center;padding-top:100px">
+      <div style="font-size:16px;color:var(--sub)">Loading transcript...</div>
+    </div>`;
+
+  try {
+    const body = shInputMode === 'youtube' ? { url } : { text };
+    const res = await fetch(API + '/api/shadow/transcript', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) { const e = await res.json(); alert(e.error); renderShadowSetup(); return; }
+    const data = await res.json();
+    shSegments = data.segments;
+    shDuration = data.duration;
+    shVideoId = shInputMode === 'youtube' ? data.video_id : null;
+    shClearLocalVideo();
+    if (shInputMode === 'upload' && videoFile) {
+      shLocalVideoUrl = URL.createObjectURL(videoFile);
+      shLocalVideoName = videoFile.name || 'Uploaded video';
+      shLocalMediaKind = (videoFile.type || '').startsWith('audio/') || /\.(m4a|mp3|aac|wav|ogg)$/i.test(videoFile.name || '') ? 'audio' : 'video';
+    }
+    shVideoTitle = shLocalVideoName || data.title || 'Untitled';
+    shVideoChannel = shInputMode === 'upload' ? (shLocalMediaKind === 'audio' ? 'Local audio' : 'Local video') : (data.channel || '');
+    shRevealed = 0; shCaught = {}; shBlocks = []; shKw = '';
+    shNotebook = []; shPopup = null; shTranslations = {};
+    shDomainPreset = 'auto'; shDomainCustom = ''; shDomainResult = null;
+    shDomainLoading = false; shDomainError = '';
+    shPlaying = false; shTime = 0;
+    shPhase = 'active';
+    renderShadow();
+  } catch (e) { alert(e.message); renderShadowSetup(); }
+}
+
+// ── YouTube IFrame API ──
+function shLoadYTApi() {
+  if (window.YT && window.YT.Player) { shCreatePlayer(); return; }
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  window.onYouTubeIframeAPIReady = shCreatePlayer;
+}
+
+function shCreatePlayer() {
+  const el = document.getElementById('sh-yt-embed');
+  if (!el || !shVideoId) return;
+  shPlayer = new YT.Player('sh-yt-embed', {
+    videoId: shVideoId,
+    width: '100%',
+    height: '100%',
+    playerVars: { rel: 0, modestbranding: 1, controls: 0, showinfo: 0, iv_load_policy: 3 },
+    events: {
+      onReady: function() {
+        if (shTimePoll) clearInterval(shTimePoll);
+        shTimePoll = setInterval(shPollTime, 100);
+        // Disable subtitles/captions — must use setOption, not unloadModule
+        try {
+          shPlayer.setOption('captions', 'track', {});
+          shPlayer.setOption('cc', 'track', {});
+        } catch(e) {}
+        // Also try unloading the module entirely
+        try { shPlayer.unloadModule('captions'); } catch(e) {}
+        try { shPlayer.unloadModule('cc'); } catch(e) {}
+      },
+      onStateChange: function(e) {
+        shPlaying = e.data === YT.PlayerState.PLAYING;
+        // Lightweight update — don't re-render (would destroy iframe)
+        shUpdateTimeParts();
+        // Update play button icon
+        const pbtn = document.querySelector('.sh-play-btn');
+        if (pbtn) pbtn.innerHTML = shPlaying
+          ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+        // Update big video play overlay
+        const bvPlay = document.querySelector('.sh-bv-play');
+        if (shPlaying && bvPlay) bvPlay.remove();
+        else if (!shPlaying && !document.querySelector('.sh-bv-play')) {
+          const bv = document.querySelector('.sh-bigvideo');
+          if (bv) { const btn = document.createElement('button'); btn.className='sh-bv-play idle'; btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'; bv.appendChild(btn); }
+        }
+      }
+    },
+  });
+}
+
+function shLocalVideoElement() {
+  return document.getElementById('sh-local-video');
+}
+
+function shScaleTranscriptToDuration(duration) {
+  if (shLocalVideoScaled || !Number.isFinite(duration) || duration <= 0) return;
+  const oldDuration = shDuration || duration;
+  if (!oldDuration || oldDuration <= 0) {
+    shDuration = duration;
+    shLocalVideoScaled = true;
+    return;
+  }
+  const scale = duration / oldDuration;
+  for (const seg of shSegments) {
+    seg.start *= scale;
+    seg.end *= scale;
+    for (const w of seg.words) w.start *= scale;
+  }
+  shDuration = duration;
+  shLocalVideoScaled = true;
+}
+
+function shLocalVideoReady(video) {
+  shScaleTranscriptToDuration(video.duration);
+  shUpdateTimeParts();
+}
+
+function shUpdateBigPlayOverlay() {
+  const bv = document.getElementById('sh-bigvideo') || document.querySelector('.sh-bigvideo');
+  if (!bv) return;
+  const existing = bv.querySelector('.sh-bv-play');
+  if (shPlaying) {
+    if (existing) existing.remove();
+  } else if (!existing) {
+    const btn = document.createElement('button');
+    btn.className = 'sh-bv-play idle';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    bv.appendChild(btn);
+  }
+}
+
+function shLocalVideoState(playing) {
+  shPlaying = playing;
+  const v = shLocalVideoElement();
+  if (v) shTime = v.currentTime || 0;
+  shUpdateTimeParts();
+  shUpdateVideoPane();
+  shUpdateBigPlayOverlay();
+}
+
+function shPollTime() {
+  const localVideo = shLocalVideoElement();
+  if (localVideo) {
+    shTime = localVideo.currentTime || 0;
+  } else if (shPlayer && shPlayer.getCurrentTime) {
+    shTime = shPlayer.getCurrentTime();
+  } else {
+    return;
+  }
+  // Update UI elements that depend on time without full re-render
+  shUpdateTimeParts();
+}
+
+function shUpdateTimeParts() {
+  const tsEl = document.getElementById('sh-ts-now');
+  if (tsEl) tsEl.textContent = shFmt(shTime);
+  const fillEl = document.getElementById('sh-track-fill');
+  const handleEl = document.getElementById('sh-track-handle');
+  if (fillEl) fillEl.style.width = (shTime / shDuration * 100) + '%';
+  if (handleEl) handleEl.style.left = (shTime / shDuration * 100) + '%';
+  const durEl = document.getElementById('sh-duration-label');
+  if (durEl) durEl.textContent = shFmt(shDuration);
+  // Update hint
+  const hintEl = document.getElementById('sh-pencil-hint');
+  if (hintEl) {
+    const words = shAllWords();
+    const pending = shPendingCount(words);
+    if (pending > 0) {
+      hintEl.innerHTML = '<kbd>Enter</kbd> reveal <span class="reveal-count">' + pending + ' word' + (pending > 1 ? 's' : '') + '</span> up to ' + shFmt(shTime);
+    } else {
+      hintEl.innerHTML = '<kbd>Enter</kbd> keep listening — nothing new past <b>' + shFmt(shTime) + '</b> yet';
+    }
+  }
+  // Update live dot
+  const dotEl = document.getElementById('sh-live-dot');
+  if (dotEl) dotEl.className = 'sh-live-dot' + (shPlaying ? '' : ' paused');
+  // Update pencil ts
+  const ptsEl = document.getElementById('sh-pencil-ts');
+  if (ptsEl) ptsEl.textContent = shFmt(shTime);
+  // Update counts
+  const cEl = document.getElementById('sh-caught-count');
+  const hEl = document.getElementById('sh-hard-count');
+  if (cEl) cEl.textContent = Object.keys(shCaught).length;
+  if (hEl) {
+    const words = shAllWords();
+    let hc = 0;
+    const seen = new Set();
+    for (let i = 0; i < shRevealed; i++) {
+      const w = words[i];
+      if (w.is_hard && !seen.has(w.norm)) { seen.add(w.norm); hc++; }
+    }
+    hEl.textContent = hc;
+  }
+}
+
+function shPendingCount(words) {
+  let n = 0;
+  for (const w of words) { if (w.start <= shTime + 0.001) n++; else break; }
+  return Math.max(0, n - shRevealed);
+}
+
+function shTogglePlay() {
+  const localVideo = shLocalVideoElement();
+  if (localVideo) {
+    if (localVideo.paused || localVideo.ended) {
+      localVideo.play().catch(() => {});
+      shPlaying = true;
+    } else {
+      localVideo.pause();
+      shPlaying = false;
+    }
+    shUpdateVideoPane();
+    shUpdateBigPlayOverlay();
+    return;
+  }
+  if (!shPlayer || !shPlayer.getPlayerState) return;
+  // Use YouTube API state instead of our variable (more reliable)
+  const state = shPlayer.getPlayerState();
+  // YT.PlayerState: 1=playing, 2=paused, 0=ended, -1=unstarted, 3=buffering
+  if (state === 1 || state === 3) {
+    shPlayer.pauseVideo();
+    shPlaying = false;
+  } else {
+    shPlayer.playVideo();
+    shPlaying = true;
+  }
+  // Update UI without rebuilding DOM
+  shUpdateVideoPane();
+  const dot = document.getElementById('sh-live-dot');
+  if (dot) dot.classList.toggle('paused', !shPlaying);
+  const bvPlay = document.querySelector('.sh-bv-play');
+  if (shPlaying && bvPlay) bvPlay.remove();
+  else if (!shPlaying && !document.querySelector('.sh-bv-play')) {
+    const bv = document.getElementById('sh-bigvideo');
+    if (bv) { const btn = document.createElement('button'); btn.className='sh-bv-play idle'; btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'; bv.appendChild(btn); }
+  }
+}
+
+function shSeek(e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  shTime = +(frac * shDuration).toFixed(1);
+  const localVideo = shLocalVideoElement();
+  if (localVideo) localVideo.currentTime = shTime;
+  else if (shPlayer && shPlayer.seekTo) shPlayer.seekTo(shTime, true);
+
+  // Auto-reveal all words up to the new time (so transcript stays in sync)
+  const words = shAllWords();
+  let target = 0;
+  for (const w of words) { if (w.start <= shTime + 0.001) target++; else break; }
+  if (target > shRevealed) {
+    // Reveal without scoring keywords (user didn't type for this section)
+    const block = { from: shRevealed, to: target, translation: '' };
+    shBlocks.push(block);
+    shRevealed = target;
+    shRenderSurface();
+  }
+
+  shUpdateTimeParts();
+}
+
+// Drag-to-scrub on the progress bar
+function shInitScrubDrag() {
+  document.addEventListener('mousedown', (e) => {
+    const track = e.target.closest('.sh-track, .sh-imm-track');
+    if (!track) return;
+    e.preventDefault();
+    const doSeek = (ev) => {
+      const r = track.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+      shTime = +(frac * shDuration).toFixed(1);
+      const localVideo = shLocalVideoElement();
+      if (localVideo) localVideo.currentTime = shTime;
+      else if (shPlayer && shPlayer.seekTo) shPlayer.seekTo(shTime, true);
+      shUpdateTimeParts();
+    };
+    doSeek(e);
+    const onMove = (ev) => { ev.preventDefault(); doSeek(ev); };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+}
+shInitScrubDrag();
+
+// ── Reveal ──
+function shReveal() {
+  const words = shAllWords();
+  // How many words at current playhead
+  let target = 0;
+  for (const w of words) { if (w.start <= shTime + 0.001) target++; else break; }
+  if (target <= shRevealed) {
+    const active = document.getElementById('sh-active-line');
+    if (active) { active.classList.add('shake'); clearTimeout(shShakeTimer); shShakeTimer = setTimeout(() => active.classList.remove('shake'), 420); }
+    return;
+  }
+
+  // Pause video on reveal
+  const localVideo = shLocalVideoElement();
+  if (localVideo && shPlaying) {
+    localVideo.pause();
+    shPlaying = false;
+  } else if (shPlayer && shPlayer.pauseVideo && shPlaying) {
+    shPlayer.pauseVideo();
+    shPlaying = false;
+  }
+
+  // Score keywords against newly revealed words
+  const kwSet = new Set(
+    shKw.toLowerCase().split(/\s+/).map(k => k.replace(/^\?+/, '').replace(/[^a-z']/g, '')).filter(Boolean)
+  );
+  for (let i = shRevealed; i < target; i++) {
+    const w = words[i];
+    if (!w.is_stop && shMatched(w.norm, kwSet)) shCaught[i] = true;
+  }
+
+  // Create a reveal block: all words from lastReveal to target = one passage
+  const block = { from: shRevealed, to: target, translation: '' };
+  shBlocks.push(block);
+  shRevealed = target;
+  shKw = '';
+
+  // Update surface (no video rebuild)
+  shRenderSurface();
+  shUpdateVideoPane();
+
+  // Scroll surface to bottom + focus input
+  requestAnimationFrame(() => {
+    const surface = document.getElementById('sh-surface');
+    if (surface) surface.scrollTop = surface.scrollHeight;
+    const inp = document.getElementById('sh-draft-input');
+    if (inp) inp.focus();
+  });
+}
+
+// ── Build blocks HTML (one block per Enter press) ──
+function shBuildBlocksHtml() {
+  const words = shAllWords();
+  const html = [];
+  for (let bi = 0; bi < shBlocks.length; bi++) {
+    const block = shBlocks[bi];
+    const startTime = words[block.from] ? words[block.from].start : 0;
+    let wordsHtml = '';
+    for (let wi = block.from; wi < block.to; wi++) {
+      const w = words[wi];
+      let cls = 'sh-w';
+      if (w.is_stop) cls += ' sh-w-stop';
+      else {
+        cls += ' clickable';
+        if (shCaught[wi]) cls += ' sh-w-caught';
+        if (w.is_hard) cls += ' sh-w-hard';
+        if (!shCaught[wi] && !w.is_hard && !w.is_stop) cls += ' sh-w-missed';
+        if (shNotebook.includes(w.norm)) cls += ' added';
+      }
+      const onclick = w.is_stop ? '' : ' onclick="shOpenWord(event,' + wi + ')"';
+      wordsHtml += '<span class="' + cls + '"' + onclick + '>' + esc(w.raw) + '</span> ';
+    }
+    let transHtml = '';
+    if (block.translation) {
+      transHtml = '<div class="sh-seg-trans" id="sh-block-trans-' + bi + '"><span class="tt">\u8BD1</span><span class="tx">' + esc(block.translation) + '</span></div>';
+    } else {
+      transHtml = '<div class="sh-seg-trans" id="sh-block-trans-' + bi + '"><button class="sh-translate-btn" onclick="event.stopPropagation();shTranslateBlock(' + bi + ',this)">\u8BD1 Translate</button></div>';
+    }
+    html.push(
+      '<div class="sh-seg"><span class="sh-seg-ts">' + shFmt(startTime) + '</span>' +
+      '<div class="sh-seg-text">' + wordsHtml + '</div>' + transHtml + '</div>'
+    );
+  }
+  return html;
+}
+
+// ── Update only the writing surface (no video re-render) ──
+function shRenderSurface() {
+  const words = shAllWords();
+  const finished = shRevealed >= words.length;
+  const pending = shPendingCount(words);
+  const blocksHtml = shBuildBlocksHtml();
+
+  const surface = document.getElementById('sh-surface');
+  if (!surface) return;
+
+  surface.innerHTML = `
+    <div class="sh-doc-head">
+      <div class="sh-doc-kicker">Shadow listening</div>
+      <div class="sh-doc-title">${esc(shVideoTitle)}</div>
+      <div class="sh-doc-meta">Your notes and the transcript share one page — press <b>Enter</b> to print what you've heard so far.</div>
+    </div>
+    ${shDomainPanelHtml()}
+    ${blocksHtml.join('')}
+    ${!finished ? `
+    <div class="sh-active" id="sh-active-line">
+      <span class="sh-active-ts"><span class="sh-live-dot${shPlaying ? '' : ' paused'}" id="sh-live-dot"></span><span id="sh-pencil-ts">${shFmt(shTime)}</span></span>
+      <input class="sh-draft" id="sh-draft-input" value="${esc(shKw)}"
+             placeholder="${shRevealed === 0 ? 'Press play, then type the words you catch...' : 'keep jotting what you hear...'}"
+             onkeydown="if(event.key==='Enter'){event.preventDefault();shReveal()}"
+             oninput="shKw=this.value;shResumeOnType()" autocomplete="off">
+      <div class="sh-hint" id="sh-pencil-hint">
+        <kbd>Enter</kbd>
+        ${pending > 0
+          ? 'reveal <span class="reveal-count">' + pending + ' word' + (pending > 1 ? 's' : '') + '</span> up to ' + shFmt(shTime)
+          : 'keep listening — nothing new past <b>' + shFmt(shTime) + '</b> yet'}
+      </div>
+    </div>` : `
+    <div class="sh-done-cta">
+      <button class="sh-primary-btn" onclick="shShowSummary()">Finish session &middot; review words &rarr;</button>
+    </div>`}`;
+}
+
+// Resume playback when user starts typing (after a reveal paused it)
+function shResumeOnType() {
+  const localVideo = shLocalVideoElement();
+  if (!shPlaying && localVideo) {
+    localVideo.play().catch(() => {});
+    shPlaying = true;
+    shUpdateVideoPane();
+    shUpdateBigPlayOverlay();
+    const dot = document.getElementById('sh-live-dot');
+    if (dot) dot.classList.remove('paused');
+  } else if (!shPlaying && shPlayer && shPlayer.playVideo) {
+    shPlayer.playVideo();
+    shPlaying = true;
+    shUpdateVideoPane();
+    const dot = document.getElementById('sh-live-dot');
+    if (dot) dot.classList.remove('paused');
+  }
+}
+
+// ── Update video pane stats (no DOM rebuild) ──
+function shUpdateVideoPane() {
+  const playIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  const pauseIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  const btn = document.querySelector('.sh-play-btn');
+  if (btn) btn.innerHTML = shPlaying ? pauseIcon : playIcon;
+  const cc = document.getElementById('sh-caught-count');
+  if (cc) cc.textContent = Object.keys(shCaught).length;
+}
+
+// ── Active render (full, called once on initial load) ──
+function renderShadowActive() {
+  const words = shAllWords();
+  const finished = shRevealed >= words.length;
+  const pending = shPendingCount(words);
+  const blocksHtml = shBuildBlocksHtml();
+  const revPct = shRevealed > 0 ? (words[Math.min(shRevealed, words.length) - 1].start / shDuration * 100) : 0;
+
+  const playIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  const pauseIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  const expandIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg>';
+
+  document.getElementById('app').innerHTML = `
+    <div class="sh-page" onclick="shDismissPopup()">
+      <!-- left video pane -->
+      <div class="sh-videopane" id="sh-videopane">
+        <div class="sh-bigvideo" id="sh-bigvideo" onclick="shTogglePlay()">
+          ${shVideoId ? '<div id="sh-yt-embed"></div>' : ''}
+          ${shLocalVideoUrl && shLocalMediaKind === 'video' ? '<video id="sh-local-video" class="sh-local-video" src="' + esc(shLocalVideoUrl) + '" playsinline onloadedmetadata="shLocalVideoReady(this)" onplay="shLocalVideoState(true)" onpause="shLocalVideoState(false)" onended="shLocalVideoState(false)"></video>' : ''}
+          ${shLocalVideoUrl && shLocalMediaKind === 'audio' ? '<div class="sh-audio-visual"><div><div class="name">' + esc(shLocalVideoName || 'Local audio') + '</div><div class="kind">audio shadowing</div></div></div><audio id="sh-local-video" class="sh-local-audio" src="' + esc(shLocalVideoUrl) + '" controls onloadedmetadata="shLocalVideoReady(this)" onplay="shLocalVideoState(true)" onpause="shLocalVideoState(false)" onended="shLocalVideoState(false)" onclick="event.stopPropagation()"></audio>' : ''}
+          ${!shVideoId && !shLocalVideoUrl ? '<span class="sh-bv-tag">AUDIO ONLY</span>' : ''}
+          ${shLocalVideoUrl ? '<span class="sh-bv-tag">' + (shLocalMediaKind === 'audio' ? 'LOCAL AUDIO' : 'LOCAL VIDEO') + '</span>' : ''}
+          ${!shPlaying ? '<button class="sh-bv-play idle">' + playIcon + '</button>' : ''}
+          <button class="sh-imm-toggle" onclick="event.stopPropagation();shEnterImmersive()">${expandIcon} Immersive</button>
+        </div>
+        <div class="sh-vmeta">
+          <div>
+            <div class="sh-vtitle">${esc(shVideoTitle)}</div>
+            <div class="sh-vchannel">${esc(shVideoChannel)}</div>
+          </div>
+          <div class="sh-vcounts"><b id="sh-caught-count">${Object.keys(shCaught).length}</b> caught<br><span class="hd" id="sh-hard-count">0</span> to learn</div>
+        </div>
+        <div class="sh-scrub">
+          <button class="sh-play-btn" onclick="event.stopPropagation();shTogglePlay()">${shPlaying ? pauseIcon : playIcon}</button>
+          <span class="sh-scrub-time" id="sh-ts-now">${shFmt(shTime)}</span>
+          <div class="sh-track" onclick="event.stopPropagation();shSeek(event)">
+            <div class="sh-track-rev" style="width:${revPct}%"></div>
+            <div class="sh-track-fill" id="sh-track-fill" style="width:${(shTime / shDuration * 100)}%"></div>
+            <div class="sh-track-handle" id="sh-track-handle" style="left:${(shTime / shDuration * 100)}%"></div>
+          </div>
+          <span class="sh-scrub-time" id="sh-duration-label">${shFmt(shDuration)}</span>
+        </div>
+        <div class="sh-legend">
+          <span class="sh-lg"><span class="sw caught"></span> caught</span>
+          <span class="sh-lg"><span class="sw missed"></span> missed</span>
+          <span class="sh-lg"><span class="sw hard"></span> worth learning</span>
+          <span class="sh-lg"><span class="sw stop"></span> filler</span>
+        </div>
+        <div class="sh-pane-foot">
+          <div class="sh-pane-hint">Type what you hear on the right,<br>then press <b>Enter</b> to reveal up to <span id="sh-pane-hint-ts">${shFmt(shTime)}</span>.</div>
+          <button class="sh-ghost-btn" onclick="event.stopPropagation();shShowSummary()">End session</button>
+        </div>
+        <button class="sh-imm-exit-btn" onclick="event.stopPropagation();shExitImmersive()">Exit · Esc</button>
+        <div class="sh-imm-jot">
+          <span class="sh-live-dot${shPlaying ? '' : ' paused'}"></span>
+          <input id="sh-imm-input"
+                 placeholder="type the words you catch..."
+                 onkeydown="shImmKeydown(event)"
+                 oninput="shKw=this.value;shSyncImmInput();shResumeOnType()" autocomplete="off">
+          <span class="sh-imm-ek"><kbd>Enter</kbd> reveal</span>
+        </div>
+      </div>
+      <!-- writing surface -->
+      <div class="sh-surface" id="sh-surface">
+        <div class="sh-doc-head">
+          <div class="sh-doc-kicker">Shadow listening</div>
+          <div class="sh-doc-title">${esc(shVideoTitle)}</div>
+          <div class="sh-doc-meta">Your notes and the transcript share one page — press <b>Enter</b> to print what you've heard so far.</div>
+        </div>
+        ${shDomainPanelHtml()}
+        ${blocksHtml.join('')}
+        ${!finished ? `
+        <div class="sh-active" id="sh-active-line">
+          <span class="sh-active-ts"><span class="sh-live-dot${shPlaying ? '' : ' paused'}" id="sh-live-dot"></span><span id="sh-pencil-ts">${shFmt(shTime)}</span></span>
+          <input class="sh-draft" id="sh-draft-input" value="${esc(shKw)}"
+                 placeholder="${shRevealed === 0 ? 'Press play, then type the words you catch...' : 'keep jotting what you hear...'}"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();shReveal()}"
+                 oninput="shKw=this.value;shResumeOnType()" autocomplete="off">
+          <div class="sh-hint" id="sh-pencil-hint">
+            <kbd>Enter</kbd>
+            ${pending > 0
+              ? 'reveal <span class="reveal-count">' + pending + ' word' + (pending > 1 ? 's' : '') + '</span> up to ' + shFmt(shTime)
+              : 'keep listening — nothing new past <b>' + shFmt(shTime) + '</b> yet'}
+          </div>
+        </div>` : `
+        <div class="sh-done-cta">
+          <button class="sh-primary-btn" onclick="shShowSummary()">Finish session &middot; review words &rarr;</button>
+        </div>`}
       </div>
     </div>`;
+
+  // Init YouTube player (first render only)
+  if (shVideoId && !shPlayer) shLoadYTApi();
+  if (shLocalVideoUrl) {
+    if (shTimePoll) clearInterval(shTimePoll);
+    shTimePoll = setInterval(shPollTime, 100);
+  }
+
+  const inp = document.getElementById('sh-draft-input');
+  if (inp) inp.focus();
+  requestAnimationFrame(() => {
+    const surface = document.getElementById('sh-surface');
+    if (surface) surface.scrollTop = surface.scrollHeight;
+  });
 }
-function renderShadowSentence(sentence, idx) {
-  const words = sentence.split(/(\s+)/).map(part => {
-    if (/^\s+$/.test(part)) return part;
-    const norm = shadowNorm(part);
-    const stop = !norm || SHADOW_STOP.has(norm) || norm.length < 3;
-    const cls = 'shadow-word' + (stop ? ' stop' : '') + (shadowSavedWords.has(norm) ? ' saved' : '');
-    const safe = esc(norm).replace(/'/g, "\\'");
-    const click = stop ? '' : ` onclick="shadowSaveWord('${safe}')" title="Save ${esc(norm)}"`;
-    return `<span class="${cls}"${click}>${esc(part)}</span>`;
-  }).join('');
-  const saved = shadowSavedSentences.has(idx);
-  return `<div class="shadow-sentence"><div class="shadow-sent-head"><div class="shadow-sent-no">sentence ${idx + 1}</div><div class="shadow-sent-tools"><button class="shadow-tool" onclick="shadowSpeak(${idx})">listen</button><button class="shadow-tool" onclick="shadowSaveSentence(${idx})">${saved ? 'saved' : 'save sentence'}</button></div></div><div class="shadow-words">${words}</div></div>`;
+
+// ── Immersive / fullscreen mode ──
+let shImmersive = false;
+
+function shEnterImmersive() {
+  shImmersive = true;
+  // Just add a CSS class to make the page go fullscreen — same player, same state
+  const page = document.querySelector('.sh-page');
+  if (page) page.classList.add('sh-page-immersive');
+  // Request browser fullscreen on the page element
+  if (page) {
+    (page.requestFullscreen || page.webkitRequestFullscreen || (() => {})).call(page);
+  }
+  // Listen for fullscreen exit
+  shImmFsHandler = () => {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      shExitImmersive();
+    }
+  };
+  document.addEventListener('fullscreenchange', shImmFsHandler);
+  document.addEventListener('webkitfullscreenchange', shImmFsHandler);
+  // Focus the draft input
+  const inp = document.getElementById('sh-draft-input');
+  if (inp) inp.focus();
 }
-function shadowRevealNext() { if (shadowReveal < shadowSentences.length) { shadowReveal += 1; shadowMsg = shadowReveal === shadowSentences.length ? 'Session fully revealed.' : ''; renderShadowActive(); } }
-function shadowRevealAll() { shadowReveal = shadowSentences.length; shadowMsg = 'Session fully revealed.'; renderShadowActive(); }
-function shadowReset() { shadowTitle = ''; shadowSentences = []; shadowReveal = 0; shadowMsg = ''; renderShadowSetup(); }
-async function shadowSaveWord(word) {
-  const w = shadowNorm(word); if (!w || SHADOW_STOP.has(w)) return;
-  shadowSavedWords.add(w); shadowMsg = `Saving "${w}"...`; renderShadowActive();
+let shImmFsHandler = null;
+
+async function shTranslateBlock(blockIdx, btn) {
+  const block = shBlocks[blockIdx];
+  if (!block || block.translation) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'translating...'; }
+  const words = shAllWords();
+  const blockText = words.slice(block.from, block.to).map(w => w.raw).join(' ');
   try {
-    const res = await fetch(API + '/api/import', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ words: [w] }) });
-    const data = await res.json(); shadowMsg = data.imported ? `Saved "${w}" to notebook.` : `"${w}" is already in notebook.`;
-  } catch (e) { shadowSavedWords.delete(w); shadowMsg = `Could not save "${w}".`; }
-  renderShadowActive();
+    const res = await fetch(API + '/api/shadow/reveal', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ chunk: blockText, keywords: [] }),
+    });
+    const data = await res.json();
+    block.translation = data.translation || '(no translation available)';
+  } catch {
+    block.translation = '(translation failed)';
+  }
+  const transEl = document.getElementById('sh-block-trans-' + blockIdx);
+  if (transEl) {
+    transEl.innerHTML = '<span class="tt">\u8BD1</span><span class="tx">' + esc(block.translation) + '</span>';
+  }
 }
-async function shadowSaveSentence(idx) {
-  const text = shadowSentences[idx]; if (!text) return;
-  shadowSavedSentences.add(idx); shadowMsg = 'Saving sentence...'; renderShadowActive();
+
+function shImmKeydown(e) {
+  if (e.key === 'Enter') { e.preventDefault(); shReveal(); }
+  else if (e.key === 'Escape') { e.preventDefault(); shExitImmersive(); }
+}
+
+// Sync immersive input → main input
+function shSyncImmInput() {
+  const immInp = document.getElementById('sh-imm-input');
+  const mainInp = document.getElementById('sh-draft-input');
+  if (immInp && mainInp) mainInp.value = immInp.value;
+}
+
+function shExitImmersive() {
+  if (!shImmersive) return;
+  shImmersive = false;
+  // Remove immersive class
+  const page = document.querySelector('.sh-page');
+  if (page) page.classList.remove('sh-page-immersive');
+  // Clean up fullscreen listener
+  if (shImmFsHandler) {
+    document.removeEventListener('fullscreenchange', shImmFsHandler);
+    document.removeEventListener('webkitfullscreenchange', shImmFsHandler);
+    shImmFsHandler = null;
+  }
+  // Exit browser fullscreen if still active
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+  }
+  const inp = document.getElementById('sh-draft-input');
+  if (inp) inp.focus();
+}
+
+// ── Word popup ──
+async function shOpenWord(event, wi) {
+  event.stopPropagation();
+  const words = shAllWords();
+  const w = words[wi];
+  if (!w || w.is_stop) return;
+
+  const x = event.clientX;
+  const y = event.clientY;
+
+  // Show popup immediately with loading state
+  shPopup = { norm: w.norm, raw: w.raw.replace(/[^A-Za-z'-]/g, ''), x, y, wi, loading: true };
+  shRenderPopup();
+
   try {
-    await fetch(API + '/api/sentences', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ text, structure: 'Shadow listening sentence', context: shadowTitle }) });
-    shadowMsg = 'Sentence saved to notebook.';
-  } catch (e) { shadowSavedSentences.delete(idx); shadowMsg = 'Could not save sentence.'; }
-  renderShadowActive();
+    const res = await fetch(API + '/api/dictionary', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ words: [w.norm] }),
+    });
+    const data = await res.json();
+    if (data.length > 0 && (data[0].def_zh || data[0].def_en)) {
+      const d = data[0];
+      shPopup = { norm: w.norm, raw: w.raw.replace(/[^A-Za-z'-]/g, ''), x, y, wi, loading: false,
+        phonetic: d.phonetic || '', zh: d.def_zh || '', en: d.def_en || '', isHard: w.is_hard, added: d.added };
+    } else {
+      shPopup = { norm: w.norm, raw: w.raw.replace(/[^A-Za-z'-]/g, ''), x, y, wi, loading: false,
+        phonetic: '', zh: '', en: 'No definition found', isHard: w.is_hard, added: false };
+    }
+    shRenderPopup();
+  } catch {
+    shPopup = null;
+    shRenderPopup();
+  }
 }
-function shadowSpeak(idx) {
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(shadowSentences[idx] || '');
-  u.lang = 'en-US'; u.rate = 0.92;
-  window.speechSynthesis.speak(u);
+
+function shRenderPopup() {
+  // Remove existing
+  let scrim = document.getElementById('sh-popup-scrim');
+  let pop = document.getElementById('sh-popup');
+  if (scrim) scrim.remove();
+  if (pop) pop.remove();
+
+  if (!shPopup) return;
+
+  scrim = document.createElement('div');
+  scrim.id = 'sh-popup-scrim';
+  scrim.className = 'sh-scrim';
+  scrim.onclick = function() { shPopup = null; shRenderPopup(); };
+  document.body.appendChild(scrim);
+
+  pop = document.createElement('div');
+  pop.id = 'sh-popup';
+  pop.className = 'sh-wordpop';
+  pop.onclick = function(e) { e.stopPropagation(); };
+
+  const px = Math.min(Math.max(8, shPopup.x - 130), window.innerWidth - 272);
+  const py = shPopup.y > window.innerHeight - 230 ? shPopup.y - 210 : shPopup.y + 18;
+  pop.style.left = px + 'px';
+  pop.style.top = py + 'px';
+
+  if (shPopup.loading) {
+    pop.innerHTML = '<div style="color:var(--sub);font-size:12px">loading...</div>';
+  } else {
+    const phonHtml = shPopup.phonetic ? '<span class="sh-wp-phon">/' + esc(shPopup.phonetic) + '/</span>' : '';
+    const zhHtml = shPopup.zh ? '<div class="sh-wp-zh">' + esc(shPopup.zh.split('\n').slice(0,3).join('\n')) + '</div>' : '';
+    const enHtml = shPopup.en ? '<div class="sh-wp-en">' + esc(shPopup.en.split('\n').slice(0,2).join('\n')) + '</div>' : '';
+    const tagHtml = shPopup.isHard ? '<span class="sh-wp-tag">WORTH LEARNING</span>' : '';
+    const inNb = shNotebook.includes(shPopup.norm);
+    const addCls = inNb ? 'sh-wp-add added' : 'sh-wp-add';
+    const addTxt = inNb ? '\u2713 In your notebook' : '+ Add to Notebook';
+    pop.innerHTML =
+      '<div><span class="sh-wp-word">' + esc(shPopup.raw) + '</span>' + phonHtml + '</div>' +
+      zhHtml + enHtml + tagHtml +
+      '<button class="' + addCls + '" id="sh-popup-add-btn" onclick="shAddWordFromPopup()">' + addTxt + '</button>';
+  }
+  document.body.appendChild(pop);
 }
+
+function shDismissPopup() {
+  if (shPopup) { shPopup = null; shRenderPopup(); }
+}
+
+// ── Add word to notebook ──
+async function shAddWordFromPopup() {
+  if (!shPopup || shNotebook.includes(shPopup.norm)) return;
+  const norm = shPopup.norm;
+  const btn = document.getElementById('sh-popup-add-btn');
+  if (btn) { btn.textContent = '...'; btn.disabled = true; }
+  try {
+    await fetch(API + '/api/shadow/save-word', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ word: norm }),
+    });
+    shNotebook.push(norm);
+    if (btn) { btn.textContent = '\u2713 In your notebook'; btn.classList.add('added'); }
+    // Update word spans with .added
+    document.querySelectorAll('.sh-w.clickable').forEach(el => {
+      // Check if this word's norm matches
+      const txt = el.textContent.toLowerCase().replace(/[^a-z']/g, '');
+      if (txt === norm) el.classList.add('added');
+    });
+    shShowToast('"' + norm + '" \u5DF2\u52A0\u5165\u751F\u8BCD\u672C');
+  } catch {
+    if (btn) { btn.textContent = 'Error'; }
+  }
+}
+
+async function shAddWordFromSummary(btn, norm) {
+  if (shNotebook.includes(norm)) return;
+  btn.textContent = '...'; btn.disabled = true;
+  try {
+    await fetch(API + '/api/shadow/save-word', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ word: norm }),
+    });
+    shNotebook.push(norm);
+    btn.textContent = '\u2713 saved'; btn.classList.add('added');
+    shShowToast('"' + norm + '" \u5DF2\u52A0\u5165\u751F\u8BCD\u672C');
+  } catch { btn.textContent = 'Error'; }
+}
+
+function shShowToast(msg) {
+  let t = document.getElementById('sh-toast');
+  if (t) t.remove();
+  t = document.createElement('div');
+  t.id = 'sh-toast';
+  t.className = 'sh-toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(shToastTimer);
+  shToastTimer = setTimeout(() => { if (t.parentNode) t.remove(); }, 1900);
+}
+
+// ── Summary modal ──
+let shSummaryOpen = false;
+function shShowSummary() {
+  shSummaryOpen = true;
+  shRenderSummary();
+}
+function shHideSummary() {
+  shSummaryOpen = false;
+  const el = document.getElementById('sh-summary-scrim');
+  if (el) el.remove();
+}
+
+function shRenderSummary() {
+  if (!shSummaryOpen) return;
+  // Remove existing
+  let el = document.getElementById('sh-summary-scrim');
+  if (el) el.remove();
+
+  const words = shAllWords();
+  const caughtCount = Object.keys(shCaught).length;
+  let contentRevealed = 0;
+  for (let i = 0; i < shRevealed; i++) if (!words[i].is_stop) contentRevealed++;
+  // Build learn list
+  const seen = new Set();
+  const learnList = [];
+  for (let i = 0; i < shRevealed; i++) {
+    const w = words[i];
+    if (w.is_stop || seen.has(w.norm)) continue;
+    if (w.is_hard || !shCaught[i]) { seen.add(w.norm); learnList.push({ norm: w.norm, hard: w.is_hard }); }
+  }
+  learnList.sort((a, b) => (b.hard ? 1 : 0) - (a.hard ? 1 : 0));
+  const hardSeen = learnList.filter(l => l.hard).length;
+  const contentMissed = Math.max(0, contentRevealed - caughtCount);
+
+  let rowsHtml = '';
+  if (learnList.length === 0) {
+    rowsHtml = '<div style="font-size:13px;color:var(--sub)">Reveal some transcript first to collect words.</div>';
+  } else {
+    for (const l of learnList) {
+      const inNb = shNotebook.includes(l.norm);
+      rowsHtml += '<div class="sh-learn-row"><div><span class="lw">' + esc(l.norm) + '</span></div>' +
+        '<button class="ladd' + (inNb ? ' added' : '') + '" onclick="event.stopPropagation();shAddWordFromSummary(this,\'' + esc(l.norm).replace(/'/g, "\\'") + '\')">' +
+        (inNb ? '\u2713 saved' : '+ add') + '</button></div>';
+    }
+  }
+
+  const scrim = document.createElement('div');
+  scrim.id = 'sh-summary-scrim';
+  scrim.className = 'sh-summary-scrim';
+  scrim.onclick = function(e) { if (e.target === scrim) shHideSummary(); };
+  scrim.innerHTML = `
+    <div class="sh-summary" onclick="event.stopPropagation()">
+      <div class="sh-sm-kicker">Session summary</div>
+      <div class="sh-sm-title">${esc(shVideoTitle)}</div>
+      <div class="sh-sm-stats">
+        <div class="sh-stat"><div class="n green">${caughtCount}</div><div class="l">words caught</div></div>
+        <div class="sh-stat"><div class="n acc">${hardSeen}</div><div class="l">worth learning</div></div>
+        <div class="sh-stat"><div class="n org">${contentMissed}</div><div class="l">content missed</div></div>
+      </div>
+      <div class="sh-sm-sec-title">Words to learn <span class="c">&middot; tap to save</span></div>
+      <div class="sh-learn">${rowsHtml}</div>
+      <div class="sh-sm-foot">
+        <button class="sh-primary-btn" onclick="shHideSummary()">Keep listening</button>
+        <button class="sh-ghost-btn" onclick="shRestart()">Restart</button>
+      </div>
+    </div>`;
+  document.body.appendChild(scrim);
+}
+
+function shRestart() {
+  shHideSummary();
+  shSegments = []; shDuration = 0; shRevealed = 0; shCaught = {}; shBlocks = [];
+  shBatch = { from: 0, to: 0 }; shKw = ''; shPlaying = false; shTime = 0;
+  shNotebook = []; shPopup = null; shTranslations = {};
+  shDomainPreset = 'auto'; shDomainCustom = ''; shDomainResult = null;
+  shDomainLoading = false; shDomainError = '';
+  if (shTimePoll) { clearInterval(shTimePoll); shTimePoll = null; }
+  if (shPlayer && shPlayer.destroy) { try { shPlayer.destroy(); } catch {} }
+  shPlayer = null;
+  shClearLocalVideo();
+  shPhase = 'setup'; shManualPaste = false; shInputMode = 'youtube'; shVideoId = null;
+  shVideoTitle = ''; shVideoChannel = '';
+  loadShadow();
+}
+
+function shNewSession() { shRestart(); }
 
 // ── Utils ────────────────────────────────
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}

@@ -616,6 +616,247 @@ def api_mobile_sync():
     return jsonify({"ok": True, "results": results})
 
 
+# ── Shadow listening ─────────────────────────────────────────────────────────
+
+_SHADOW_STOP_WORDS = frozenset(
+    "the a an is are was were been have has had and or but in on at to for of "
+    "with about that this it they he she we you i my his her its our their "
+    "do does did will would can could should may might shall not no by from "
+    "as if so than be am there here when what who how which where".split()
+)
+_SHADOW_COMMON_WORDS = None
+
+
+def _shadow_lemmatize(word: str) -> str:
+    word = (word or "").lower()
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 5 and word.endswith("ing"):
+        return word[:-3]
+    if len(word) > 4 and word.endswith("ed"):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("s"):
+        return word[:-1]
+    return word
+
+
+def _get_shadow_common_words() -> set[str]:
+    global _SHADOW_COMMON_WORDS
+    if _SHADOW_COMMON_WORDS is not None:
+        return _SHADOW_COMMON_WORDS
+    try:
+        rows = DictEntry.query.filter(
+            db.func.length(DictEntry.word) <= 6,
+            ~DictEntry.word.contains("-"),
+        ).limit(5000).all()
+        _SHADOW_COMMON_WORDS = {r.word.lower() for r in rows} | _SHADOW_STOP_WORDS
+    except Exception:
+        _SHADOW_COMMON_WORDS = set(_SHADOW_STOP_WORDS)
+    return _SHADOW_COMMON_WORDS
+
+
+def _extract_video_id(url: str) -> str | None:
+    m = re.search(
+        r"(?:youtube\.com/watch\?.*v=|youtu\.be/|youtube\.com/embed/)([A-Za-z0-9_-]{11})",
+        url or "",
+    )
+    return m.group(1) if m else None
+
+
+def _fetch_youtube_transcript(url: str) -> list[dict]:
+    video_id = _extract_video_id(url)
+    if not video_id:
+        raise ValueError("Invalid YouTube URL")
+    from youtube_transcript_api import YouTubeTranscriptApi
+    ytt = YouTubeTranscriptApi()
+    snippets = ytt.fetch(video_id)
+    return [{"text": s.text, "start": s.start, "duration": s.duration} for s in snippets]
+
+
+def _build_segments_with_words(snippets: list[dict]) -> list[dict]:
+    common = _get_shadow_common_words()
+    segments = []
+    for i, snip in enumerate(snippets):
+        snip_start = float(snip["start"])
+        snip_dur = float(snip.get("duration") or 0)
+        raw_text = re.sub(r"\s+", " ", snip.get("text", "")).strip()
+        if not raw_text:
+            continue
+        toks = raw_text.split()
+        words = []
+        for ti, raw in enumerate(toks):
+            norm = re.sub(r"[^a-z']", "", raw.lower()).strip("'")
+            w_start = snip_start + (ti / max(len(toks), 1)) * snip_dur
+            lemma = _shadow_lemmatize(norm) if norm else norm
+            is_stop = (not norm) or (norm in _SHADOW_STOP_WORDS)
+            is_hard = bool(norm) and not is_stop and norm not in common and lemma not in common
+            words.append({
+                "raw": raw,
+                "norm": norm,
+                "start": round(w_start, 2),
+                "is_stop": is_stop,
+                "is_hard": is_hard,
+            })
+        if words:
+            seg_end = snippets[i + 1]["start"] if i + 1 < len(snippets) else snip_start + snip_dur
+            segments.append({
+                "start": round(snip_start, 1),
+                "end": round(seg_end, 1),
+                "text": raw_text,
+                "words": words,
+            })
+    return segments
+
+
+def _shadow_fuzzy_lookup(guess: str, limit: int = 3) -> list[tuple[str, float, str, str, str]]:
+    guess = (guess or "").strip().lower()
+    if not guess:
+        return []
+    rows = DictEntry.query.filter(
+        db.func.lower(DictEntry.word).like(f"{guess[:12]}%")
+    ).limit(limit).all()
+    return [(r.word, 1.0, r.phonetic or "", r.definition_en or "", r.definition_zh or "") for r in rows]
+
+
+def _annotate_chunk(chunk: str, user_keywords: list[str]) -> dict:
+    common = _get_shadow_common_words()
+    kw_set: set[str] = set()
+    for kw in user_keywords or []:
+        kw = (kw or "").strip().lower()
+        if not kw:
+            continue
+        if kw.startswith("?") and len(kw) > 1:
+            guess = kw[1:]
+            matches = _shadow_fuzzy_lookup(guess, limit=1)
+            resolved = matches[0][0].lower() if matches else guess
+            kw_set.add(resolved)
+            kw_set.add(_shadow_lemmatize(resolved))
+        else:
+            kw_set.add(kw)
+            kw_set.add(_shadow_lemmatize(kw))
+
+    tokens = re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?|[,.;:!?]", chunk or "")
+    words = []
+    hard_words = []
+    hard_seen = set()
+    for tok in tokens:
+        if not re.match(r"[A-Za-z]", tok):
+            words.append({"text": tok, "type": "punct"})
+            continue
+        wl = tok.lower()
+        lemma = _shadow_lemmatize(wl)
+        is_stop = wl in _SHADOW_STOP_WORDS
+        is_matched = wl in kw_set or lemma in kw_set
+        is_hard = not is_stop and wl not in common and lemma not in common
+        wtype = "stop" if is_stop else ("hit" if is_matched else ("hard" if is_hard else "normal"))
+        words.append({"text": tok, "type": wtype})
+        if is_hard and wl not in hard_seen:
+            hard_seen.add(wl)
+            phonetic, def_en, def_zh = _lookup(wl)
+            hard_words.append({
+                "word": wl,
+                "phonetic": phonetic,
+                "def_zh": (def_zh or "").splitlines()[0] if def_zh else "",
+                "def_en": (def_en or "").splitlines()[0] if def_en else "",
+            })
+
+    return {"words": words, "translation": "", "hard_words": hard_words}
+
+
+@api_bp.route("/api/shadow/transcript", methods=["POST"])
+@login_required
+def api_shadow_fetch_transcript():
+    data = request.get_json() or {}
+    url = (data.get("url") or "").strip()
+    text = (data.get("text") or "").strip()
+    video_id = None
+    title = "Untitled"
+    channel = ""
+    try:
+        if text:
+            words = text.split()
+            snippets = []
+            for i in range(0, len(words), 20):
+                snippets.append({
+                    "text": " ".join(words[i:i + 20]),
+                    "start": i * 0.5,
+                    "duration": 10.0,
+                })
+            title = "Manual transcript"
+        elif url:
+            video_id = _extract_video_id(url)
+            snippets = _fetch_youtube_transcript(url)
+            title = f"YouTube video ({video_id})"
+        else:
+            return jsonify({"error": "Provide a URL or text"}), 400
+        segments = _build_segments_with_words(snippets)
+        duration = 0
+        if snippets:
+            last = snippets[-1]
+            duration = round(float(last["start"]) + float(last.get("duration") or 0), 1)
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    return jsonify({
+        "segments": segments,
+        "duration": duration,
+        "video_id": video_id,
+        "title": title,
+        "channel": channel,
+    })
+
+
+@api_bp.route("/api/shadow/reveal", methods=["POST"])
+@login_required
+def api_shadow_reveal():
+    data = request.get_json() or {}
+    return jsonify(_annotate_chunk(data.get("chunk", ""), data.get("keywords", [])))
+
+
+@api_bp.route("/api/shadow/domain-analysis", methods=["POST"])
+@login_required
+def api_shadow_domain_analysis():
+    return jsonify({
+        "error": "Domain analysis is not enabled on the cloud deployment yet. Set an OpenAI key before using this panel."
+    }), 400
+
+
+@api_bp.route("/api/shadow/fuzzy", methods=["POST"])
+@login_required
+def api_shadow_fuzzy():
+    data = request.get_json() or {}
+    guess = (data.get("guess") or "").strip()
+    results = _shadow_fuzzy_lookup(guess, limit=3)
+    return jsonify([
+        {
+            "word": w,
+            "score": round(score, 2),
+            "phonetic": phonetic,
+            "def_zh": def_zh,
+            "def_en": def_en,
+        }
+        for w, score, phonetic, def_en, def_zh in results
+    ])
+
+
+@api_bp.route("/api/shadow/save-word", methods=["POST"])
+@login_required
+def api_shadow_save_word():
+    data = request.get_json() or {}
+    word = (data.get("word") or "").strip().lower()
+    if not word:
+        return jsonify({"error": "No word"}), 400
+    is_new, saved_word = _save_word_for_user(word)
+    db.session.commit()
+    return jsonify({"ok": bool(saved_word), "is_new": is_new})
+
+
+@api_bp.route("/api/shadow/sessions")
+@login_required
+def api_shadow_sessions():
+    return jsonify([])
+
+
 @api_bp.route("/api/import/file", methods=["POST"])
 @login_required
 def api_import_file():
