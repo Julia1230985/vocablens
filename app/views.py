@@ -490,7 +490,8 @@ HTML = r"""
   .sent-text { font-size: 14px; color: var(--text); line-height: 1.6; }
   .sent-structure { font-size: 12px; color: var(--accent); font-family: ui-monospace, monospace;
                     margin-top: 8px; background: var(--accent-bg); padding: 8px 12px;
-                    border-radius: var(--radius-xs); border-left: 3px solid var(--accent-light); }
+                    border-radius: var(--radius-xs); border-left: 3px solid var(--accent-light);
+                    white-space: pre-wrap; }
   .sent-translation { font-size: 13px; color: var(--sub); margin-top: 8px; }
   .sent-meta { font-size: 11px; color: var(--muted); margin-top: 10px; }
   .sent-card .del-btn { position: absolute; top: 12px; right: 12px; }

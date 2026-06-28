@@ -520,10 +520,29 @@ def api_analyze_paragraph():
         is_new, saved_word = _save_word_for_user(item["word"])
         if saved_word:
             saved_words.append({"word": saved_word, "is_new": is_new})
+
+    _paragraph_changed, paragraph_id = _save_standalone_for_user(
+        text,
+        structure="Paragraph analysis note\n\n" + result["analysis"],
+        context=data.get("context", "Paragraph Analysis"),
+    )
+
+    saved_sentences = []
+    for sentence in result["sentences"][:8]:
+        _changed, sid = _save_standalone_for_user(
+            sentence,
+            structure="Sentence from paragraph analysis",
+            context=data.get("context", "Paragraph Analysis"),
+        )
+        if sid is not None:
+            saved_sentences.append({"id": sid, "text": sentence})
+
     db.session.commit()
     return jsonify({
         "analysis": result["analysis"],
         "saved_words": saved_words,
+        "paragraph_id": paragraph_id,
+        "saved_sentences": saved_sentences,
         "sentences": [{"en": s, "zh": "", "analysis": ""} for s in result["sentences"]],
     })
 
@@ -566,11 +585,27 @@ def api_mobile_sync():
                     is_new, saved_word = _save_word_for_user(word["word"])
                     if saved_word:
                         saved_words.append({"word": saved_word, "is_new": is_new})
+                _changed, paragraph_id = _save_standalone_for_user(
+                    text,
+                    structure="Paragraph analysis note\n\n" + analysis["analysis"],
+                    context=payload.get("context", "Mobile Paragraph Analysis"),
+                )
+                saved_sentences = []
+                for sentence in analysis["sentences"][:8]:
+                    _sent_changed, sid = _save_standalone_for_user(
+                        sentence,
+                        structure="Sentence from paragraph analysis",
+                        context=payload.get("context", "Mobile Paragraph Analysis"),
+                    )
+                    if sid is not None:
+                        saved_sentences.append({"id": sid, "text": sentence})
                 results.append({
                     "id": client_id,
                     "ok": True,
                     "analysis": analysis["analysis"],
                     "saved_words": saved_words,
+                    "paragraph_id": paragraph_id,
+                    "saved_sentences": saved_sentences,
                 })
             else:
                 results.append({"id": client_id, "ok": False, "error": "Unknown item type"})
