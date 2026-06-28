@@ -9,6 +9,7 @@ views_bp = Blueprint("views", __name__)
 @views_bp.route("/notebook")
 @views_bp.route("/review")
 @views_bp.route("/palace")
+@views_bp.route("/shadow")
 @views_bp.route("/mobile")
 @views_bp.route("/login")
 @views_bp.route("/register")
@@ -555,6 +556,42 @@ HTML = r"""
   .zen-done .title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
   .zen-done .sub { font-size: 14px; color: var(--sub); }
 
+
+  /* Shadow listening */
+  .shadow-page { max-width: 1120px; margin: 0 auto; padding: 4px 0 56px; }
+  .shadow-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-end; margin-bottom: 18px; }
+  .shadow-title { font-size: 24px; font-weight: 760; letter-spacing: -.2px; color: var(--text); }
+  .shadow-sub { font-size: 13px; color: var(--sub); margin-top: 4px; max-width: 620px; }
+  .shadow-status { font-size: 12px; color: var(--accent); background: var(--accent-bg); border: 1px solid rgba(139,126,116,.16); border-radius: 999px; padding: 6px 11px; white-space: nowrap; }
+  .shadow-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .shadow-panel { background: var(--card); border: 1px solid var(--border-light); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px; }
+  .shadow-panel h3 { font-size: 14px; color: var(--accent); margin-bottom: 10px; }
+  .shadow-input, .shadow-textarea { width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: 14px; padding: 11px 12px; outline: none; }
+  .shadow-input:focus, .shadow-textarea:focus { border-color: var(--accent-light); box-shadow: 0 0 0 3px rgba(139,126,116,.06); }
+  .shadow-textarea { min-height: 260px; resize: vertical; line-height: 1.65; }
+  .shadow-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+  .shadow-btn { border: none; border-radius: var(--radius-sm); padding: 9px 13px; font-size: 13px; font-weight: 650; cursor: pointer; background: var(--accent); color: #fff; }
+  .shadow-btn.secondary { background: var(--green); }
+  .shadow-btn.ghost { background: var(--bg-warm); color: var(--text); border: 1px solid var(--border); }
+  .shadow-meter { margin-top: 14px; height: 8px; border-radius: 999px; background: var(--bg-warm); overflow: hidden; }
+  .shadow-meter span { display: block; height: 100%; background: var(--green); width: 0%; transition: width .2s; }
+  .shadow-doc { min-height: 460px; }
+  .shadow-empty { color: var(--sub); font-size: 14px; line-height: 1.7; padding: 28px; text-align: center; }
+  .shadow-sentence { border-bottom: 1px solid var(--border-light); padding: 16px 0; }
+  .shadow-sentence:first-child { padding-top: 0; }
+  .shadow-sent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .shadow-sent-no { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .shadow-sent-tools { display: flex; gap: 7px; flex-wrap: wrap; }
+  .shadow-tool { border: 1px solid var(--border); background: var(--card); color: var(--accent); border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 650; cursor: pointer; }
+  .shadow-words { font-size: 18px; line-height: 1.9; }
+  .shadow-word { display: inline; border-radius: 6px; padding: 1px 3px; margin: 0 1px; cursor: pointer; transition: background .15s, color .15s; }
+  .shadow-word:hover { background: var(--accent-bg); color: var(--accent); }
+  .shadow-word.stop { color: var(--sub); cursor: default; }
+  .shadow-word.saved { background: var(--green-bg); color: var(--green); }
+  .shadow-note { margin-top: 12px; color: var(--sub); font-size: 12px; min-height: 18px; }
+  .shadow-kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg-warm); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; color: var(--accent); }
+  @media (max-width: 820px) { .shadow-grid { grid-template-columns: 1fr; } .shadow-head { display: block; } .shadow-status { display: inline-block; margin-top: 10px; } }
+
   /* ── Memory Palace ──────────────────── */
   .palace { width: 100vw; height: calc(100vh - 57px); position: relative; overflow: hidden;
       background: linear-gradient(145deg, #F6F4F1 0%, #EDE8E2 40%, #E8E2DA 100%); cursor: grab; }
@@ -615,6 +652,7 @@ HTML = r"""
   <a href="/notebook" id="nav-notebook">Notebook</a>
   <a href="/review" id="nav-review">Review</a>
   <a href="/palace" id="nav-palace">Palace</a>
+  <a href="/shadow" id="nav-shadow">Shadow</a>
   <span class="user-badge" id="user-badge" onclick="doLogout()"></span>
 </nav>
 
@@ -738,6 +776,7 @@ function route() {
   if (path === '/notebook') loadNotebook();
   else if (path === '/review') loadReview();
   else if (path === '/palace') loadPalace();
+  else if (path === '/shadow') loadShadow();
   else loadHome();
 }
 window.addEventListener('popstate', route);
@@ -802,6 +841,11 @@ function renderHome() {
           <div class="home-card-icon"><span>&#128214;</span></div>
           <div class="home-card-title">Review</div>
           <div class="home-card-sub">Daily practice</div>
+        </div>
+        <div class="home-card" onclick="history.pushState(null,'','/shadow');route()">
+          <div class="home-card-icon"><span>&#9835;</span></div>
+          <div class="home-card-title">Shadow</div>
+          <div class="home-card-sub">Listen, reveal, save</div>
         </div>
       </div>
 
@@ -1136,6 +1180,107 @@ function palaceWheel(e){e.preventDefault();palaceScale=Math.max(.3,Math.min(3,pa
 function palaceZoom(d){palaceScale=Math.max(.3,Math.min(3,palaceScale+d*.2));const i=document.getElementById('palace-inner');if(i)i.style.transform=`scale(${palaceScale}) translate(${palaceOffset.x}px,${palaceOffset.y}px)`;}
 function palaceShowTip(e,id){if(_palaceDragging)return;const w=palaceWords.find(p=>p.id===id);if(!w)return;const t=document.getElementById('palace-tooltip');t.querySelector('.pt-word').textContent=w.word;t.querySelector('.pt-def').textContent=(w.definition_zh||'').split('\n').slice(0,3).join('\n');t.style.left=(e.clientX+16)+'px';t.style.top=(e.clientY-10)+'px';t.classList.add('show');}
 function palaceHideTip(){const t=document.getElementById('palace-tooltip');if(t)t.classList.remove('show');}
+
+
+// ── Shadow Listening ───────────────────
+let shadowTitle = '';
+let shadowSentences = [];
+let shadowReveal = 0;
+let shadowSavedWords = new Set();
+let shadowSavedSentences = new Set();
+let shadowMsg = '';
+const SHADOW_STOP = new Set(('a an the of to in on at for and but so or it its that this these those is are was were be been being i you he she we they my your his her our their do does did can could should would will may might not no as by from with about into over out up if then than what when where who which how').split(' '));
+
+function loadShadow() { document.onkeydown = null; renderShadowSetup(); }
+function shadowSplit(text) { return (text || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean); }
+function shadowNorm(raw) { return (raw || '').toLowerCase().replace(/[^a-z']/g, '').replace(/^'+|'+$/g, ''); }
+function renderShadowSetup() {
+  document.getElementById('app').innerHTML = `
+    <div class="shadow-page">
+      <div class="shadow-head">
+        <div><div class="shadow-title">Shadow Listening</div><div class="shadow-sub">Paste a transcript, reveal it sentence by sentence, and save useful words or sentences into your cloud notebook.</div></div>
+        <div class="shadow-status">cloud notebook</div>
+      </div>
+      <div class="shadow-grid">
+        <div class="shadow-panel">
+          <h3>Session</h3>
+          <input id="shadow-title" class="shadow-input" placeholder="Title, e.g. Fed speech or AI podcast">
+          <div style="height:10px"></div>
+          <textarea id="shadow-text" class="shadow-textarea" placeholder="Paste transcript or paragraph here..."></textarea>
+          <div class="shadow-actions"><button class="shadow-btn" onclick="shadowStart()">Start</button><button class="shadow-btn ghost" onclick="shadowLoadDemo()">Demo text</button></div>
+          <div class="shadow-note">Tip: use <span class="shadow-kbd">Reveal next</span>, then click content words to save them.</div>
+        </div>
+        <div class="shadow-panel shadow-doc"><div class="shadow-empty">Your revealed transcript will appear here.</div></div>
+      </div>
+    </div>`;
+  setTimeout(() => { const el = document.getElementById('shadow-title'); if (el) el.focus(); }, 50);
+}
+function shadowLoadDemo() {
+  document.getElementById('shadow-title').value = 'AI hardware market note';
+  document.getElementById('shadow-text').value = 'The semiconductor industry sits at the center of the AI boom. Companies are racing to secure advanced chips, memory bandwidth, and data center capacity. For investors, the key question is whether demand can keep compounding as hardware supply catches up.';
+}
+function shadowStart() {
+  const text = (document.getElementById('shadow-text') || {}).value || '';
+  const sentences = shadowSplit(text);
+  if (!sentences.length) return alert('Paste a transcript first.');
+  shadowTitle = ((document.getElementById('shadow-title') || {}).value || '').trim() || 'Shadow session';
+  shadowSentences = sentences; shadowReveal = 0; shadowSavedWords = new Set(); shadowSavedSentences = new Set(); shadowMsg = '';
+  renderShadowActive();
+}
+function renderShadowActive() {
+  const pct = shadowSentences.length ? Math.round((shadowReveal / shadowSentences.length) * 100) : 0;
+  let body = !shadowReveal ? '<div class="shadow-empty">Press Reveal next to print the first sentence.</div>' : '';
+  for (let i = 0; i < shadowReveal; i++) body += renderShadowSentence(shadowSentences[i], i);
+  document.getElementById('app').innerHTML = `
+    <div class="shadow-page">
+      <div class="shadow-head"><div><div class="shadow-title">${esc(shadowTitle)}</div><div class="shadow-sub">Reveal slowly, catch useful language, and save it to the same notebook used by phone and Hold Option.</div></div><div class="shadow-status">${shadowReveal} / ${shadowSentences.length} revealed</div></div>
+      <div class="shadow-grid">
+        <div class="shadow-panel"><h3>Controls</h3><div class="shadow-actions"><button class="shadow-btn" onclick="shadowRevealNext()">Reveal next</button><button class="shadow-btn secondary" onclick="shadowRevealAll()">Reveal all</button><button class="shadow-btn ghost" onclick="shadowReset()">New session</button></div><div class="shadow-meter"><span style="width:${pct}%"></span></div><div class="shadow-note" id="shadow-msg">${esc(shadowMsg)}</div></div>
+        <div class="shadow-panel shadow-doc">${body}</div>
+      </div>
+    </div>`;
+}
+function renderShadowSentence(sentence, idx) {
+  const words = sentence.split(/(\s+)/).map(part => {
+    if (/^\s+$/.test(part)) return part;
+    const norm = shadowNorm(part);
+    const stop = !norm || SHADOW_STOP.has(norm) || norm.length < 3;
+    const cls = 'shadow-word' + (stop ? ' stop' : '') + (shadowSavedWords.has(norm) ? ' saved' : '');
+    const safe = esc(norm).replace(/'/g, "\\'");
+    const click = stop ? '' : ` onclick="shadowSaveWord('${safe}')" title="Save ${esc(norm)}"`;
+    return `<span class="${cls}"${click}>${esc(part)}</span>`;
+  }).join('');
+  const saved = shadowSavedSentences.has(idx);
+  return `<div class="shadow-sentence"><div class="shadow-sent-head"><div class="shadow-sent-no">sentence ${idx + 1}</div><div class="shadow-sent-tools"><button class="shadow-tool" onclick="shadowSpeak(${idx})">listen</button><button class="shadow-tool" onclick="shadowSaveSentence(${idx})">${saved ? 'saved' : 'save sentence'}</button></div></div><div class="shadow-words">${words}</div></div>`;
+}
+function shadowRevealNext() { if (shadowReveal < shadowSentences.length) { shadowReveal += 1; shadowMsg = shadowReveal === shadowSentences.length ? 'Session fully revealed.' : ''; renderShadowActive(); } }
+function shadowRevealAll() { shadowReveal = shadowSentences.length; shadowMsg = 'Session fully revealed.'; renderShadowActive(); }
+function shadowReset() { shadowTitle = ''; shadowSentences = []; shadowReveal = 0; shadowMsg = ''; renderShadowSetup(); }
+async function shadowSaveWord(word) {
+  const w = shadowNorm(word); if (!w || SHADOW_STOP.has(w)) return;
+  shadowSavedWords.add(w); shadowMsg = `Saving "${w}"...`; renderShadowActive();
+  try {
+    const res = await fetch(API + '/api/import', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ words: [w] }) });
+    const data = await res.json(); shadowMsg = data.imported ? `Saved "${w}" to notebook.` : `"${w}" is already in notebook.`;
+  } catch (e) { shadowSavedWords.delete(w); shadowMsg = `Could not save "${w}".`; }
+  renderShadowActive();
+}
+async function shadowSaveSentence(idx) {
+  const text = shadowSentences[idx]; if (!text) return;
+  shadowSavedSentences.add(idx); shadowMsg = 'Saving sentence...'; renderShadowActive();
+  try {
+    await fetch(API + '/api/sentences', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ text, structure: 'Shadow listening sentence', context: shadowTitle }) });
+    shadowMsg = 'Sentence saved to notebook.';
+  } catch (e) { shadowSavedSentences.delete(idx); shadowMsg = 'Could not save sentence.'; }
+  renderShadowActive();
+}
+function shadowSpeak(idx) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(shadowSentences[idx] || '');
+  u.lang = 'en-US'; u.rate = 0.92;
+  window.speechSynthesis.speak(u);
+}
 
 // ── Utils ────────────────────────────────
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
