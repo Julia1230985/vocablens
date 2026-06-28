@@ -86,12 +86,23 @@ def _on_release(key):
 
 # ── Lookup ───────────────────────────────────────────────────────────────────
 
+def _looks_like_url(text: str) -> bool:
+    text = (text or "").strip().lower()
+    return text.startswith(("http://", "https://", "www.")) or ".com/" in text or ".onrender.com" in text
+
 def _do_lookup_bg(root: tk.Tk, selection: str, position: tuple[float, float], gen: int):
     selection = clean_selection(selection)
     if not selection:
         return
 
     token_count = len(selection.split())
+
+    if _looks_like_url(selection):
+        root.after(
+            0,
+            lambda: show_definition_popup(root, "Skipped URL", selection[:120], position, ""),
+        )
+        return
 
     # Single word or short phrase: look up definition
     if token_count <= 6:
@@ -105,6 +116,13 @@ def _do_lookup_bg(root: tk.Tk, selection: str, position: tuple[float, float], ge
                 lambda: show_definition_popup(root, word, definition, position, phonetic),
             )
             save_word(word)
+            return
+
+        if token_count == 1:
+            root.after(
+                0,
+                lambda: show_definition_popup(root, word, "No definition found", position, ""),
+            )
             return
 
     # Multi-word selection: save as sentence

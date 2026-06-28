@@ -3,6 +3,14 @@ import json
 import os
 import requests
 
+LOCAL_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if LOCAL_ROOT not in os.sys.path:
+    os.sys.path.insert(0, LOCAL_ROOT)
+try:
+    from ecdict_lookup import lookup as local_lookup
+except Exception:
+    local_lookup = None
+
 CONFIG_PATH = os.path.expanduser("~/.vocablens_desktop.json")
 
 _session = None
@@ -32,30 +40,27 @@ def _get_session():
 
 
 def lookup(word: str) -> tuple[str, str, str]:
-    """Look up a word on the server. Returns (phonetic, def_en, def_zh).
-    Caches results locally so repeated lookups are instant."""
+    """Look up a word for the Mac popup.
+
+    Definitions intentionally come from local ECDICT only so the popup
+    stays consistent. Saving still goes to the cloud via save_word/save_sentence.
+    """
+    word = (word or "").strip().lower()
+    if not word:
+        return "", "", ""
     if word in _cache:
         return _cache[word]
 
-    session, server = _get_session()
-    if not session:
-        return "", "", ""
-
-    try:
-        res = session.post(f"{server}/api/dictionary", json={"words": [word]}, timeout=10)
-        if res.status_code == 401:
-            print("[VocabLens] Session expired. Run: python login.py")
-            return "", "", ""
-        data = res.json()
-        if data:
-            r = data[0]
-            result = (r.get("phonetic", ""), r.get("def_en", ""), r.get("def_zh", ""))
-            if len(_cache) >= _CACHE_MAX:
-                _cache.clear()
-            _cache[word] = result
-            return result
-    except Exception as e:
-        print(f"[VocabLens] Lookup error: {e}")
+    if local_lookup is not None:
+        try:
+            result = local_lookup(word)
+            if result and (result[1] or result[2]):
+                if len(_cache) >= _CACHE_MAX:
+                    _cache.clear()
+                _cache[word] = result
+                return result
+        except Exception as e:
+            print(f"[VocabLens] Local lookup error: {e}")
 
     return "", "", ""
 
