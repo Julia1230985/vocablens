@@ -42,6 +42,9 @@ def create_app():
     app.register_blueprint(api_bp)
     app.register_blueprint(views_bp)
 
+    with app.app_context():
+        db.create_all()
+
     # Security headers
     @app.after_request
     def add_security_headers(response):

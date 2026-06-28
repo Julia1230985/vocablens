@@ -1,5 +1,5 @@
 """Serves the SPA HTML shell. Auth-gated: redirects to login if not authenticated."""
-from flask import Blueprint, render_template_string
+from flask import Blueprint, Response, jsonify, render_template_string
 from flask_login import current_user
 
 views_bp = Blueprint("views", __name__)
@@ -9,10 +9,260 @@ views_bp = Blueprint("views", __name__)
 @views_bp.route("/notebook")
 @views_bp.route("/review")
 @views_bp.route("/palace")
+@views_bp.route("/mobile")
 @views_bp.route("/login")
 @views_bp.route("/register")
 def index():
     return render_template_string(HTML)
+
+
+@views_bp.route("/m")
+def mobile_capture():
+    return render_template_string(MOBILE_HTML)
+
+
+@views_bp.route("/mobile/manifest.json")
+def mobile_manifest():
+    return jsonify({
+        "name": "VocabLens Mobile",
+        "short_name": "VocabLens",
+        "start_url": "/m",
+        "display": "standalone",
+        "background_color": "#F6F4F1",
+        "theme_color": "#8B7E74",
+        "icons": [],
+    })
+
+
+@views_bp.route("/mobile/sw.js")
+def mobile_service_worker():
+    js = """
+const CACHE = 'vocablens-mobile-v1';
+const SHELL = ['/m', '/mobile/manifest.json'];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(self.clients.claim());
+});
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET') return;
+  if (url.pathname === '/m' || url.pathname === '/mobile/manifest.json') {
+    event.respondWith(fetch(event.request).then(response => {
+      const copy = response.clone();
+      caches.open(CACHE).then(cache => cache.put(event.request, copy));
+      return response;
+    }).catch(() => caches.match(event.request).then(found => found || caches.match('/m'))));
+  }
+});
+"""
+    return Response(js, mimetype="application/javascript")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Lightweight mobile/PWA capture surface. Keeps an offline queue in localStorage
+# and syncs once the user is online and authenticated.
+# ──────────────────────────────────────────────────────────────────────────────
+
+MOBILE_HTML = r"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VocabLens Mobile</title>
+<link rel="manifest" href="/mobile/manifest.json">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+         background: #F6F4F1; color: #3A3632; line-height: 1.5; }
+  h1 { font-size: 24px; margin: 4px 0 2px; }
+  .sub { color: #8B7E74; font-size: 13px; margin-bottom: 16px; }
+  .status { background: #fff; border: 1px solid #E6E2DC; border-radius: 12px; padding: 10px 12px;
+            font-size: 13px; color: #8B7E74; margin-bottom: 14px; }
+  .panel { background: #fff; border: 1px solid #E6E2DC; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: #8B7E74; }
+  input, textarea { width: 100%; border: 1.5px solid #E6E2DC; border-radius: 10px; padding: 12px;
+                    font-size: 16px; background: #F6F4F1; color: #3A3632; outline: none; }
+  textarea { min-height: 118px; resize: vertical; }
+  button { margin-top: 10px; border: none; border-radius: 10px; background: #8B7E74;
+           color: #fff; padding: 11px 14px; font-size: 15px; font-weight: 650; }
+  button.secondary { background: #8FA89A; }
+  button.ghost { background: #EFECE8; color: #3A3632; }
+  .msg { min-height: 20px; margin-top: 8px; color: #8B7E74; font-size: 13px; }
+  .result { margin-top: 12px; font-size: 14px; }
+  .login { color: #8B7E74; font-weight: 700; }
+</style>
+</head>
+<body>
+  <h1>VocabLens Mobile</h1>
+  <div class="sub">Capture now. Sync to your cloud notebook when online.</div>
+  <div class="status" id="status">Checking account...</div>
+
+  <div class="panel">
+    <h2>Word</h2>
+    <input id="word" placeholder="e.g. serendipity" autocapitalize="none">
+    <button onclick="saveWord()">Save Word</button>
+    <div class="msg" id="wordMsg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Phrase or Sentence</h2>
+    <textarea id="sentence" placeholder="Paste a phrase or sentence..."></textarea>
+    <button onclick="saveSentence()">Save Phrase/Sentence</button>
+    <div class="msg" id="sentMsg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Paragraph Analysis</h2>
+    <textarea id="paragraph" placeholder="Paste a paragraph..."></textarea>
+    <button class="secondary" onclick="analyzeParagraph()">Analyze</button>
+    <div class="msg" id="paraMsg"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <button class="ghost" onclick="syncQueue()">Sync queued captures</button>
+
+<script>
+const QUEUE_KEY = 'vl_mobile_queue_v1';
+let currentUser = null;
+
+function queue() {
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); }
+  catch { return []; }
+}
+function setQueue(items) {
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
+  updateStatus();
+}
+function enqueue(type, payload) {
+  const items = queue();
+  items.push({ id: String(Date.now()) + Math.random().toString(16).slice(2), type, payload, created_at: new Date().toISOString() });
+  setQueue(items);
+}
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s == null ? '' : String(s);
+  return d.innerHTML;
+}
+function wordCount(s) {
+  return ((s || '').match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+}
+function renderAnalysis(text) {
+  return esc(text || '')
+    .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\n/g, '<br>');
+}
+async function updateStatus() {
+  const count = queue().length;
+  const status = document.getElementById('status');
+  const name = currentUser ? esc(currentUser.username) : 'not logged in';
+  status.innerHTML = `${navigator.onLine ? 'Online' : 'Offline'} · ${name} · ${count} queued`
+    + (!currentUser ? ` · <a class="login" href="/login">log in</a>` : '');
+}
+async function checkAuth() {
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'include' });
+    const data = await res.json();
+    currentUser = data.user;
+  } catch {
+    currentUser = null;
+  }
+  updateStatus();
+  if (currentUser && navigator.onLine) syncQueue();
+}
+async function syncQueue() {
+  const items = queue();
+  if (!items.length) { updateStatus(); return; }
+  if (!navigator.onLine) { updateStatus(); return; }
+  try {
+    const res = await fetch('/api/mobile/sync', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'include',
+      body: JSON.stringify({ items }),
+    });
+    if (res.status === 401) {
+      currentUser = null;
+      updateStatus();
+      return;
+    }
+    const data = await res.json();
+    const done = new Set((data.results || []).filter(r => r.ok).map(r => r.id));
+    setQueue(items.filter(item => !done.has(item.id)));
+  } catch {
+    updateStatus();
+  }
+}
+async function saveWord() {
+  const el = document.getElementById('word');
+  const msg = document.getElementById('wordMsg');
+  const word = el.value.trim();
+  if (!word) return;
+  enqueue('word', { word });
+  el.value = '';
+  msg.textContent = 'Queued.';
+  await syncQueue();
+}
+async function saveSentence() {
+  const el = document.getElementById('sentence');
+  const msg = document.getElementById('sentMsg');
+  const text = el.value.trim();
+  if (!text) return;
+  const structure = wordCount(text) <= 6 && !/[.!?]$/.test(text) ? 'Captured phrase (mobile cloud)' : 'Captured sentence (mobile cloud)';
+  enqueue('sentence', { text, structure, context: 'Mobile' });
+  el.value = '';
+  msg.textContent = 'Queued.';
+  await syncQueue();
+}
+async function analyzeParagraph() {
+  const el = document.getElementById('paragraph');
+  const msg = document.getElementById('paraMsg');
+  const out = document.getElementById('result');
+  const text = el.value.trim();
+  if (!text) return;
+  if (!navigator.onLine || !currentUser) {
+    enqueue('paragraph', { text });
+    el.value = '';
+    msg.textContent = 'Queued for analysis.';
+    return;
+  }
+  msg.textContent = 'Analyzing...';
+  out.innerHTML = '';
+  try {
+    const res = await fetch('/api/analyze-paragraph', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'include',
+      body: JSON.stringify({ text }),
+    });
+    if (res.status === 401) {
+      enqueue('paragraph', { text });
+      currentUser = null;
+      msg.textContent = 'Queued. Log in to sync.';
+      updateStatus();
+      return;
+    }
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    msg.textContent = 'Analysis complete.';
+    out.innerHTML = renderAnalysis(data.analysis || '');
+  } catch (e) {
+    enqueue('paragraph', { text });
+    msg.textContent = 'Connection failed. Queued.';
+  }
+}
+window.addEventListener('online', () => { updateStatus(); syncQueue(); });
+window.addEventListener('offline', updateStatus);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/mobile/sw.js').catch(() => {});
+checkAuth();
+</script>
+</body>
+</html>
+"""
 
 
 # ──────────────────────────────────────────────────────────────────────────────

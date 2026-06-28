@@ -357,6 +357,115 @@ def _extract_words_from_text(text: str) -> list[str]:
     return words
 
 
+_MOBILE_STOP_WORDS = frozenset(
+    "the a an and or but if in on at to for of with about as by from is are "
+    "was were be been being it this that these those i you he she we they my "
+    "your his her our their do does did can could should would will may might "
+    "not no so than then there here when where what who which how".split()
+)
+
+
+def _save_word_for_user(raw_word: str) -> tuple[bool, str]:
+    w = (raw_word or "").strip().lower()
+    if not w:
+        return False, ""
+    if Word.query.filter_by(user_id=current_user.id, word=w).first():
+        return False, w
+    phonetic, def_en, def_zh = _lookup(w)
+    if not def_zh and not def_en:
+        def_zh = "(no definition)"
+    today = date.today().isoformat()
+    word_obj = Word(
+        user_id=current_user.id,
+        word=w,
+        definition_zh=def_zh,
+        definition_en=def_en,
+        phonetic=phonetic,
+        created_at=today,
+        next_review=(date.today() + timedelta(days=1)).isoformat(),
+    )
+    db.session.add(word_obj)
+    return True, w
+
+
+def _save_standalone_for_user(text: str, *, translation: str = "",
+                              structure: str = "", context: str = "") -> tuple[bool, int | None]:
+    text = (text or "").strip()
+    if not text:
+        return False, None
+    existing = StandaloneSentence.query.filter_by(
+        user_id=current_user.id, text=text
+    ).first()
+    if existing:
+        changed = False
+        if translation and not existing.translation:
+            existing.translation = translation
+            changed = True
+        if structure and not existing.structure:
+            existing.structure = structure
+            changed = True
+        if context and not existing.context:
+            existing.context = context
+            changed = True
+        return changed, existing.id
+    sent = StandaloneSentence(
+        user_id=current_user.id,
+        text=text,
+        translation=translation,
+        structure=structure,
+        context=context,
+        created_at=date.today().isoformat(),
+    )
+    db.session.add(sent)
+    db.session.flush()
+    return True, sent.id
+
+
+def _paragraph_analysis(text: str) -> dict:
+    words = re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text or "")
+    sentences = [
+        s.strip() for s in re.split(r"(?<=[.!?])\s+", (text or "").strip())
+        if s.strip()
+    ]
+    candidates = []
+    seen = set()
+    for word in words:
+        w = word.lower().strip("'")
+        if len(w) < 4 or w in _MOBILE_STOP_WORDS or w in seen:
+            continue
+        seen.add(w)
+        phonetic, def_en, def_zh = _lookup(w)
+        if def_zh or def_en:
+            candidates.append({
+                "word": w,
+                "phonetic": phonetic,
+                "def_zh": def_zh,
+                "def_en": def_en,
+            })
+        if len(candidates) >= 12:
+            break
+
+    analysis = [
+        "## Quick Analysis",
+        f"- Length: {len(words)} words across {len(sentences) or 1} sentence(s).",
+        "- Main use: save the paragraph, identify useful vocabulary, and review sentence-level meaning.",
+    ]
+    if candidates:
+        analysis.append("")
+        analysis.append("## Vocabulary To Notice")
+        for item in candidates[:8]:
+            gloss = item["def_zh"] or item["def_en"] or ""
+            analysis.append(f"- **{item['word']}**: {gloss.splitlines()[0][:100]}")
+    if sentences:
+        analysis.append("")
+        analysis.append("## Sentence Breakdown")
+        for idx, sent in enumerate(sentences[:5], 1):
+            analysis.append(f"{idx}. {sent}")
+    analysis.append("")
+    analysis.append("Note: this is the cloud fallback analysis. Add an LLM key later for deeper explanation.")
+    return {"analysis": "\n".join(analysis), "vocab_words": candidates, "sentences": sentences}
+
+
 @api_bp.route("/api/import/parse", methods=["POST"])
 @login_required
 def api_import_parse():
@@ -383,29 +492,93 @@ def api_import():
     words = data.get("words", [])
     imported = 0
     skipped = 0
-    today = date.today().isoformat()
-    next_review = (date.today() + timedelta(days=1)).isoformat()
 
     for w in words:
-        w = (w or "").strip().lower()
-        if not w:
+        is_new, saved_word = _save_word_for_user(w)
+        if not saved_word:
             continue
-        if Word.query.filter_by(user_id=current_user.id, word=w).first():
+        if is_new:
+            imported += 1
+        else:
             skipped += 1
-            continue
-        phonetic, def_en, def_zh = _lookup(w)
-        if not def_zh and not def_en:
-            def_zh = "(no definition)"
-        word_obj = Word(
-            user_id=current_user.id, word=w,
-            definition_zh=def_zh, definition_en=def_en, phonetic=phonetic,
-            created_at=today, next_review=next_review,
-        )
-        db.session.add(word_obj)
-        imported += 1
 
     db.session.commit()
     return jsonify({"imported": imported, "skipped": skipped})
+
+
+@api_bp.route("/api/analyze-paragraph", methods=["POST"])
+@login_required
+def api_analyze_paragraph():
+    data = request.get_json() or {}
+    text = (data.get("text") or "").strip()
+    if not text:
+        return jsonify({"error": "No paragraph"}), 400
+    result = _paragraph_analysis(text)
+
+    saved_words = []
+    for item in result["vocab_words"]:
+        is_new, saved_word = _save_word_for_user(item["word"])
+        if saved_word:
+            saved_words.append({"word": saved_word, "is_new": is_new})
+    db.session.commit()
+    return jsonify({
+        "analysis": result["analysis"],
+        "saved_words": saved_words,
+        "sentences": [{"en": s, "zh": "", "analysis": ""} for s in result["sentences"]],
+    })
+
+
+@api_bp.route("/api/mobile/sync", methods=["POST"])
+@login_required
+def api_mobile_sync():
+    data = request.get_json() or {}
+    items = data.get("items") or []
+    results = []
+
+    for item in items:
+        kind = item.get("type")
+        payload = item.get("payload") or {}
+        client_id = item.get("id")
+        try:
+            if kind == "word":
+                is_new, saved_word = _save_word_for_user(payload.get("word", ""))
+                results.append({"id": client_id, "ok": bool(saved_word), "new": is_new, "word": saved_word})
+            elif kind == "sentence":
+                text = payload.get("text", "")
+                count = len(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text))
+                structure = payload.get("structure") or (
+                    "Captured phrase (mobile cloud)"
+                    if count <= 6 and not text.rstrip().endswith((".", "!", "?"))
+                    else "Captured sentence (mobile cloud)"
+                )
+                changed, sid = _save_standalone_for_user(
+                    text,
+                    translation=payload.get("translation", ""),
+                    structure=structure,
+                    context=payload.get("context", "Mobile"),
+                )
+                results.append({"id": client_id, "ok": sid is not None, "new": changed, "sentence_id": sid})
+            elif kind == "paragraph":
+                text = payload.get("text", "")
+                analysis = _paragraph_analysis(text)
+                saved_words = []
+                for word in analysis["vocab_words"]:
+                    is_new, saved_word = _save_word_for_user(word["word"])
+                    if saved_word:
+                        saved_words.append({"word": saved_word, "is_new": is_new})
+                results.append({
+                    "id": client_id,
+                    "ok": True,
+                    "analysis": analysis["analysis"],
+                    "saved_words": saved_words,
+                })
+            else:
+                results.append({"id": client_id, "ok": False, "error": "Unknown item type"})
+        except Exception as exc:
+            results.append({"id": client_id, "ok": False, "error": str(exc)})
+
+    db.session.commit()
+    return jsonify({"ok": True, "results": results})
 
 
 @api_bp.route("/api/import/file", methods=["POST"])

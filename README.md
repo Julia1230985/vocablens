@@ -21,7 +21,10 @@ Visit the live site, create an account, and start learning. Works on any device 
 
 - Search words in the dictionary
 - Import word lists from text, PDF, or DOCX files
+- Open `/m` on your phone for quick mobile capture of words, phrases, sentences, and paragraphs
 - Review due words daily with Zen mode
+
+The mobile capture page works as a small PWA. When your phone is online, captures sync to your cloud account. If the phone is temporarily offline, captures are queued in the browser and uploaded the next time the page is online and logged in.
 
 ### 2. Mac Desktop App
 
@@ -38,6 +41,8 @@ On first launch:
 |--------|--------|
 | Hold Option | Look up selected word |
 | Cmd+Shift+S | Screen region OCR capture |
+
+If you also use the local notebook app, open Notebook and click **Sync Cloud Captures** after logging in with the desktop cloud login. This pulls phone and cloud captures into the local SQLite notebook and skips duplicates.
 
 ### 3. Chrome Extension (for non-Mac users)
 
