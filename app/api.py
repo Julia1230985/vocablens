@@ -773,6 +773,8 @@ def api_shadow_fetch_transcript():
     title = "Untitled"
     channel = ""
     try:
+        if url:
+            video_id = _extract_video_id(url)
         if text:
             words = text.split()
             snippets = []
@@ -782,10 +784,23 @@ def api_shadow_fetch_transcript():
                     "start": i * 0.5,
                     "duration": 10.0,
                 })
-            title = "Manual transcript"
+            title = f"YouTube video ({video_id})" if video_id else "Manual transcript"
         elif url:
-            video_id = _extract_video_id(url)
-            snippets = _fetch_youtube_transcript(url)
+            if not video_id:
+                raise ValueError("Invalid YouTube URL")
+            try:
+                snippets = _fetch_youtube_transcript(url)
+            except Exception as exc:
+                return jsonify({
+                    "error": (
+                        "YouTube blocked transcript fetching from the cloud server. "
+                        "Paste the transcript manually to continue with the same video player."
+                    ),
+                    "detail": str(exc),
+                    "video_id": video_id,
+                    "title": f"YouTube video ({video_id})",
+                    "fallback": "paste_transcript",
+                }), 409
             title = f"YouTube video ({video_id})"
         else:
             return jsonify({"error": "Provide a URL or text"}), 400
@@ -795,7 +810,7 @@ def api_shadow_fetch_transcript():
             last = snippets[-1]
             duration = round(float(last["start"]) + float(last.get("duration") or 0), 1)
     except Exception as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": str(exc), "video_id": video_id}), 400
 
     return jsonify({
         "segments": segments,

@@ -1539,6 +1539,7 @@ let shDomainCustom = '';
 let shDomainResult = null;
 let shDomainLoading = false;
 let shDomainError = '';
+let shFallbackYoutubeUrl = '';
 
 // Flat word list derived from shSegments
 function shAllWords() {
@@ -1747,6 +1748,39 @@ function renderShadowSetup() {
   if (inp) inp.focus();
 }
 
+function shRenderYoutubeTranscriptFallback(url, message) {
+  shFallbackYoutubeUrl = url || '';
+  document.getElementById('app').innerHTML = `
+    <div class="shadow-setup">
+      <h2>Shadow Listening</h2>
+      <div class="sub">YouTube blocked cloud transcript fetching for this video, but you can still watch the video here and use Shadow with a pasted transcript.</div>
+      <div class="shadow-file-box" style="border-style:solid;background:var(--red-bg);border-color:rgba(196,128,122,.28)">
+        <div style="font-size:13px;color:var(--text);line-height:1.6">${esc(message || 'Transcript fetch was blocked by YouTube.')}</div>
+      </div>
+      <div class="shadow-url-area">
+        <input type="text" id="sh-url-fallback" value="${esc(shFallbackYoutubeUrl).replace(/"/g, '&quot;')}" autocomplete="off">
+      </div>
+      <div class="shadow-input-area">
+        <textarea id="sh-fallback-transcript" placeholder="Paste the YouTube transcript here, then start Shadow..." style="min-height:210px"></textarea>
+      </div>
+      <div class="shadow-actions" style="margin-top:16px">
+        <button class="shadow-btn shadow-btn-primary" onclick="shStartYoutubeWithTranscript()">Start with pasted transcript</button>
+        <button class="shadow-btn shadow-btn-secondary" onclick="renderShadowSetup()">Back</button>
+      </div>
+    </div>`;
+  const inp = document.getElementById('sh-fallback-transcript');
+  if (inp) inp.focus();
+}
+
+function shStartYoutubeWithTranscript() {
+  const urlEl = document.getElementById('sh-url-fallback');
+  const textEl = document.getElementById('sh-fallback-transcript');
+  const url = urlEl ? urlEl.value.trim() : shFallbackYoutubeUrl;
+  const text = textEl ? textEl.value.trim() : '';
+  if (!url || !text) return alert('Paste the transcript first.');
+  shStartFromPayload({ url, text }, 'youtube');
+}
+
 async function shStart() {
   const urlEl = document.getElementById('sh-url');
   const manualEl = document.getElementById('sh-manual');
@@ -1768,31 +1802,43 @@ async function shStart() {
 
   try {
     const body = shInputMode === 'youtube' ? { url } : { text };
-    const res = await fetch(API + '/api/shadow/transcript', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) { const e = await res.json(); alert(e.error); renderShadowSetup(); return; }
-    const data = await res.json();
-    shSegments = data.segments;
-    shDuration = data.duration;
-    shVideoId = shInputMode === 'youtube' ? data.video_id : null;
-    shClearLocalVideo();
-    if (shInputMode === 'upload' && videoFile) {
-      shLocalVideoUrl = URL.createObjectURL(videoFile);
-      shLocalVideoName = videoFile.name || 'Uploaded video';
-      shLocalMediaKind = (videoFile.type || '').startsWith('audio/') || /\.(m4a|mp3|aac|wav|ogg)$/i.test(videoFile.name || '') ? 'audio' : 'video';
-    }
-    shVideoTitle = shLocalVideoName || data.title || 'Untitled';
-    shVideoChannel = shInputMode === 'upload' ? (shLocalMediaKind === 'audio' ? 'Local audio' : 'Local video') : (data.channel || '');
-    shRevealed = 0; shCaught = {}; shBlocks = []; shKw = '';
-    shNotebook = []; shPopup = null; shTranslations = {};
-    shDomainPreset = 'auto'; shDomainCustom = ''; shDomainResult = null;
-    shDomainLoading = false; shDomainError = '';
-    shPlaying = false; shTime = 0;
-    shPhase = 'active';
-    renderShadow();
+    await shStartFromPayload(body, shInputMode, videoFile);
   } catch (e) { alert(e.message); renderShadowSetup(); }
+}
+
+async function shStartFromPayload(body, mode, videoFile) {
+  const res = await fetch(API + '/api/shadow/transcript', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (mode === 'youtube' && data.fallback === 'paste_transcript') {
+      shRenderYoutubeTranscriptFallback(body.url, data.error);
+      return;
+    }
+    alert(data.error || 'Could not load transcript.');
+    renderShadowSetup();
+    return;
+  }
+  shSegments = data.segments;
+  shDuration = data.duration;
+  shVideoId = mode === 'youtube' ? data.video_id : null;
+  shClearLocalVideo();
+  if (mode === 'upload' && videoFile) {
+    shLocalVideoUrl = URL.createObjectURL(videoFile);
+    shLocalVideoName = videoFile.name || 'Uploaded video';
+    shLocalMediaKind = (videoFile.type || '').startsWith('audio/') || /\.(m4a|mp3|aac|wav|ogg)$/i.test(videoFile.name || '') ? 'audio' : 'video';
+  }
+  shVideoTitle = shLocalVideoName || data.title || 'Untitled';
+  shVideoChannel = mode === 'upload' ? (shLocalMediaKind === 'audio' ? 'Local audio' : 'Local video') : (data.channel || '');
+  shRevealed = 0; shCaught = {}; shBlocks = []; shKw = '';
+  shNotebook = []; shPopup = null; shTranslations = {};
+  shDomainPreset = 'auto'; shDomainCustom = ''; shDomainResult = null;
+  shDomainLoading = false; shDomainError = '';
+  shPlaying = false; shTime = 0;
+  shPhase = 'active';
+  renderShadow();
 }
 
 // ── YouTube IFrame API ──
